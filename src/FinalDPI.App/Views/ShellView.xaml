@@ -1,0 +1,77 @@
+<UserControl x:Class="FinalDPI.App.Views.ShellView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:FinalDPI.App.Views"
+             xmlns:l="clr-namespace:FinalDPI.App.Localization"
+             Background="{DynamicResource Brush.Surface}"
+             UseLayoutRounding="True" SnapsToDevicePixels="True"
+             TextOptions.TextFormattingMode="Ideal">
+    <UserControl.Resources>
+        <v:BoolToVisibility x:Key="Vis" />
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" MinHeight="32" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Title bar: 16 DIP mark + "FinalDPI" (Caption, TextSecondary), minimise and close only (tokens §2) -->
+        <Grid Grid.Row="0">
+            <StackPanel Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                <Path Width="16" Height="16" Data="{StaticResource Geo.Mark}" Fill="{DynamicResource Brush.Text}" Margin="0,0,8,0" />
+                <TextBlock Text="FinalDPI" Style="{StaticResource Type.Caption}" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Command="{x:Static SystemCommands.MinimizeWindowCommand}"
+                        AutomationProperties.Name="{Binding [Window.Minimize], Source={x:Static l:Loc.Instance}}" WindowChrome.IsHitTestVisibleInChrome="True" />
+                <Button Style="{StaticResource CloseCaptionButton}" Content="&#xE8BB;" Command="{x:Static SystemCommands.CloseWindowCommand}"
+                        AutomationProperties.Name="{Binding [Window.Close], Source={x:Static l:Loc.Instance}}" WindowChrome.IsHitTestVisibleInChrome="True" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Content: the current main state, with sheets over it -->
+        <Grid Grid.Row="1" ClipToBounds="True">
+            <v:MainView x:Name="Main" />
+            <v:SitesSheet x:Name="Sites" Visibility="Collapsed" />
+            <v:DetailsSheet x:Name="Details" Visibility="Collapsed" />
+            <v:AboutSheet x:Name="About" Visibility="Collapsed" />
+        </Grid>
+
+        <!-- Persistent footer, also under sheets (A1, review #8): 1 DIP rule, 40 DIP action, 4 DIP padding -->
+        <Grid Grid.Row="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Rectangle Height="1" Fill="{DynamicResource Brush.Separator}" SnapsToDevicePixels="True" />
+            <ProgressBar Height="1" Style="{StaticResource ProgressLine}" Value="{Binding Testing.Progress, Mode=OneWay}" IsTabStop="False"
+                         Visibility="{Binding FooterSearching, Converter={StaticResource Vis}}" AutomationProperties.Name="{Binding [Testing.Headline], Source={x:Static l:Loc.Instance}}" />
+            <Grid Grid.Row="1" Margin="12,4">
+                <Button x:Name="Footer" Style="{StaticResource FooterButton}" Command="{Binding TryAnotherCommand}" IsEnabled="{Binding FooterEnabled}"
+                        Visibility="{Binding FooterSearching, Converter={StaticResource Vis}, ConverterParameter=Invert}"
+                        AutomationProperties.Name="{Binding [Footer.TryAnother], Source={x:Static l:Loc.Instance}}">
+                    <StackPanel Orientation="Horizontal">
+                        <v:Glyph Text="&#xE72C;" FontSize="{DynamicResource Size.Icon}" Margin="0,0,10,0" />
+                        <TextBlock Text="{Binding [Footer.TryAnother], Source={x:Static l:Loc.Instance}}" Style="{StaticResource Type.Body}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Grid Visibility="{Binding FooterSearching, Converter={StaticResource Vis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="FooterProgress" Style="{StaticResource FooterButton}" Command="{Binding ShowProgressCommand}"
+                            AutomationProperties.Name="{Binding [Testing.Headline], Source={x:Static l:Loc.Instance}}">
+                        <StackPanel Orientation="Horizontal">
+                            <v:Glyph Text="&#xE72C;" FontSize="{DynamicResource Size.Icon}" Margin="0,0,10,0" />
+                            <TextBlock Text="{Binding [Testing.Headline], Source={x:Static l:Loc.Instance}}" Style="{StaticResource Type.Body}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Style="{StaticResource QuietButton}" Command="{Binding CancelCommand}" IsEnabled="{Binding Testing.CanCancel}"
+                            Content="{Binding [Testing.Cancel], Source={x:Static l:Loc.Instance}}" />
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

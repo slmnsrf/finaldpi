@@ -70,7 +70,7 @@
   <data name="Sites.AutoAdded" xml:space="preserve"><value>Added automatically</value></data>
   <data name="Sites.AutoAdd.Switch" xml:space="preserve"><value>Add sites that won't open automatically</value></data>
   <data name="Sites.AutoAdd.Caption" xml:space="preserve"><value>Sites that fail 3 times in a row because of blocking are added to your list.</value></data>
-  <data name="Sites.AddedOn" xml:space="preserve"><value>Added {0:MMMM d}</value></data>
+  <data name="Sites.AddedOn" xml:space="preserve"><value>Added {0}</value></data>
   <data name="Sites.MoveToWhitelist" xml:space="preserve"><value>Move to Never touch</value></data>
   <data name="Sites.Whitelist" xml:space="preserve"><value>Never touch</value></data>
   <data name="Sites.Whitelist.Caption" xml:space="preserve"><value>Sites here take priority over every other list.</value></data>
@@ -123,8 +123,6 @@
   <data name="Tray.Pause" xml:space="preserve"><value>Pause for 15 minutes</value></data>
   <data name="Tray.Resume" xml:space="preserve"><value>Resume now</value></data>
   <data name="Tray.HideIcon" xml:space="preserve"><value>Hide tray icon</value></data>
-  <data name="Toast.AutoAdded" xml:space="preserve"><value>{0} sites added automatically</value></data>
-  <data name="Toast.Show" xml:space="preserve"><value>Show</value></data>
   <data name="Toast.DnsOn" xml:space="preserve"><value>Secure DNS turned on — your provider was redirecting Discord.</value></data>
   <data name="Isp.Unknown" xml:space="preserve"><value>Unknown</value></data>
   <data name="Isp.TurkTelekom" xml:space="preserve"><value>Türk Telekom</value></data>
@@ -158,4 +156,45 @@
   <data name="Sites.RemoveNamed" xml:space="preserve"><value>Remove {0} from the list</value></data>
   <data name="Sites.MoveNamed" xml:space="preserve"><value>Move {0} to Never touch</value></data>
   <data name="Tray.Tooltip" xml:space="preserve"><value>FinalDPI — {0}</value></data>
+  <data name="Sites.AddedCount" xml:space="preserve"><value>{0} sites added</value></data>
+  <data name="Sites.AddedOne" xml:space="preserve"><value>1 site added</value></data>
+  <data name="Sites.AlreadyPresent" xml:space="preserve"><value>Already in the list.</value></data>
+  <data name="Sites.LineReason" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Sites.ListsUnavailable" xml:space="preserve"><value>Couldn't load the lists.</value></data>
+  <data name="Sites.AutoAdded.Empty" xml:space="preserve"><value>No sites have been added automatically yet.</value></data>
+  <data name="Sites.Search.NoMatch" xml:space="preserve"><value>No matching sites.</value></data>
+  <data name="Sites.ViewerOnly" xml:space="preserve"><value>Only the user who installed FinalDPI can change settings.</value></data>
+  <data name="Testing.Step.Starting" xml:space="preserve"><value>Starting a method…</value></data>
+  <data name="Testing.Step.Baseline" xml:space="preserve"><value>Measuring connection speed…</value></data>
+  <data name="Partial.Fallback" xml:space="preserve"><value>Some of your chosen sites aren't reachable.</value></data>
+  <data name="Summary.Unreachable.DiscordRoblox" xml:space="preserve"><value>Discord and the Roblox website aren't reachable.</value></data>
+  <data name="Failed.Lede.Generic" xml:space="preserve"><value>Your previous settings are in use.</value></data>
+  <data name="NothingToFix.Lede.Discord" xml:space="preserve"><value>Discord works without FinalDPI.</value></data>
+  <data name="NothingToFix.Lede.Roblox" xml:space="preserve"><value>The Roblox website works without FinalDPI.</value></data>
+  <data name="NothingToFix.Lede.Sites" xml:space="preserve"><value>Your chosen sites work without FinalDPI.</value></data>
+  <data name="Attention.EngineFailed.Lede" xml:space="preserve"><value>Try again to look for a working method.</value></data>
+  <data name="Attention.StartService.Declined" xml:space="preserve"><value>The service wasn't started: administrator permission wasn't given.</value></data>
+  <data name="Attention.StartService.Starting" xml:space="preserve"><value>Starting the service…</value></data>
+  <data name="Details.Method.None" xml:space="preserve"><value>Not needed</value></data>
+  <data name="Details.Method.NotFound" xml:space="preserve"><value>None</value></data>
+  <data name="Details.Dns.System" xml:space="preserve"><value>This computer's own DNS</value></data>
+  <data name="Details.Dns.CustomField" xml:space="preserve"><value>Custom DNS address</value></data>
+  <data name="Details.Dns.CustomPlaceholder" xml:space="preserve"><value>IP address or sdns://</value></data>
+  <data name="Details.Dns.CustomApply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Details.Dns.CustomInvalid" xml:space="preserve"><value>This DNS address can't be used.</value></data>
+  <data name="Details.Diagnostics.Working" xml:space="preserve"><value>Preparing…</value></data>
+  <data name="Details.Diagnostics.Saved" xml:space="preserve"><value>Saved to the Desktop: {0}</value></data>
+  <data name="Details.Diagnostics.Failed" xml:space="preserve"><value>Couldn't export.</value></data>
+  <data name="Details.ResetMarks.Some" xml:space="preserve"><value>Some methods are marked on this network</value></data>
+  <data name="Details.ResetMarks.None" xml:space="preserve"><value>No methods are marked on this network</value></data>
+  <data name="Details.ResetMarks.Done" xml:space="preserve"><value>Cleared</value></data>
+  <data name="Details.RemoveOtherTools.Found" xml:space="preserve"><value>{0} found</value></data>
+  <data name="Details.Language.Tr" xml:space="preserve"><value>Türkçe</value></data>
+  <data name="Details.Language.En" xml:space="preserve"><value>English</value></data>
+  <data name="Details.Params.None" xml:space="preserve"><value>No method is active.</value></data>
+  <data name="About.Version" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="About.Missing" xml:space="preserve"><value>The licence file wasn't found.</value></data>
+  <data name="Window.Minimize" xml:space="preserve"><value>Minimise</value></data>
+  <data name="Window.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Tray.Status.Plain" xml:space="preserve"><value>Getting ready</value></data>
 </root>

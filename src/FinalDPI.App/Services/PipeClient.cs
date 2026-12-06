@@ -43,7 +43,7 @@ public sealed record PipeClientOptions
 /// <see cref="IpcErrors.Disconnected"/> when there is no connection. Events are raised on a background thread:
 /// UI code must marshal to its dispatcher. No WPF dependency.
 /// </summary>
-public sealed class PipeClient : IAsyncDisposable
+public sealed class PipeClient : IFinalDpiClient
 {
     private readonly PipeClientOptions _options;
     private readonly CancellationTokenSource _stop = new();

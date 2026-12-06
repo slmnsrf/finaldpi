@@ -70,7 +70,12 @@ public sealed record DnsSummary(DnsChoice Choice, DnsChoice Effective, string? C
 /// <summary>One bypass group as summarised in status (no entries: those come from <c>GetLists</c>, owner only).</summary>
 public sealed record GroupSummary(GroupId Id, bool Enabled, int Count);
 
-public sealed record LastTestSummary(DateTimeOffset When, LastTestOutcome Outcome);
+/// <summary>
+/// Last finished auto-test. <paramref name="Results"/> holds the per-target results of the outcome in effect (null =
+/// not probed), so the app can generate "Discord'a erişilebiliyor. Roblox sitesine erişilemiyor." after a restart (A2,
+/// Astra review #1). Optional: older services omit it.
+/// </summary>
+public sealed record LastTestSummary(DateTimeOffset When, LastTestOutcome Outcome, TestChecklist? Results = null);
 
 /// <summary>
 /// Everything the app needs to draw the main window, tray and Details. Contains no domains, so it is
@@ -92,6 +97,11 @@ public sealed record LastTestSummary(DateTimeOffset When, LastTestOutcome Outcom
 /// <param name="RetryOnReconnect">A search is scheduled for when the network comes back ("Bağlanınca tekrar deneyeceğiz", A1/A12).</param>
 /// <param name="Language">UI language chosen by the owner.</param>
 /// <param name="TrayIconVisible">Whether the tray icon is shown (A8).</param>
+/// <param name="VoiceTrial">
+/// After "Ses çalışmıyor" (A3, Astra review #5): a replacement method is running as a trial and the voice question is
+/// asked again. The committed method is kept until <c>VoiceAnswer(Yes)</c>; <c>CancelTest</c> restores it
+/// ("Önceki yöntemi kullan").
+/// </param>
 public sealed record ServiceStatus(
     MainState State,
     DateTimeOffset? PausedUntil,
@@ -108,4 +118,5 @@ public sealed record ServiceStatus(
     bool HasMarkedMethods = false,
     bool RetryOnReconnect = false,
     UiLanguage Language = UiLanguage.Tr,
-    bool TrayIconVisible = true) : IIpcResult, IIpcEvent;
+    bool TrayIconVisible = true,
+    bool VoiceTrial = false) : IIpcResult, IIpcEvent;
