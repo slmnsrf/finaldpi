@@ -1,0 +1,26 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Color x:Key="Color.Surface">#FFF3F3F3</Color>
+    <SolidColorBrush x:Key="Brush.Surface" Color="#FFF3F3F3" />
+    <Color x:Key="Color.SurfaceRaised">#FFFFFFFF</Color>
+    <SolidColorBrush x:Key="Brush.SurfaceRaised" Color="#FFFFFFFF" />
+    <Color x:Key="Color.Text">#FF1B1B1B</Color>
+    <SolidColorBrush x:Key="Brush.Text" Color="#FF1B1B1B" />
+    <Color x:Key="Color.TextSecondary">#FF5E5E5E</Color>
+    <SolidColorBrush x:Key="Brush.TextSecondary" Color="#FF5E5E5E" />
+    <Color x:Key="Color.Accent">#FFF5BD00</Color>
+    <SolidColorBrush x:Key="Brush.Accent" Color="#FFF5BD00" />
+    <Color x:Key="Color.OnAccent">#FF1B1B1B</Color>
+    <SolidColorBrush x:Key="Brush.OnAccent" Color="#FF1B1B1B" />
+    <Color x:Key="Color.StatusOk">#FF1A7A3A</Color>
+    <SolidColorBrush x:Key="Brush.StatusOk" Color="#FF1A7A3A" />
+    <Color x:Key="Color.StatusWarn">#FFA04E00</Color>
+    <SolidColorBrush x:Key="Brush.StatusWarn" Color="#FFA04E00" />
+    <Color x:Key="Color.StatusError">#FFC0291C</Color>
+    <SolidColorBrush x:Key="Brush.StatusError" Color="#FFC0291C" />
+    <Color x:Key="Color.Separator">#FFDCDCDC</Color>
+    <SolidColorBrush x:Key="Brush.Separator" Color="#FFDCDCDC" />
+    <Color x:Key="Color.Hover">#0D000000</Color>
+    <SolidColorBrush x:Key="Brush.Hover" Color="#0D000000" />
+    <Color x:Key="Color.Pressed">#14000000</Color>
+    <SolidColorBrush x:Key="Brush.Pressed" Color="#14000000" />
+</ResourceDictionary>

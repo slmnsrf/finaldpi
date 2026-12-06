@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="App.Name" xml:space="preserve"><value>FinalDPI</value></data>
+  <data name="Footer.TryAnother" xml:space="preserve"><value>Having trouble? Try another method</value></data>
+  <data name="Footer.Searching" xml:space="preserve"><value>Searching · Cancel</value></data>
+  <data name="Nav.Sites" xml:space="preserve"><value>Sites</value></data>
+  <data name="Nav.Details" xml:space="preserve"><value>Details</value></data>
+  <data name="Sheet.Done" xml:space="preserve"><value>Done</value></data>
+  <data name="FirstRun.Headline" xml:space="preserve"><value>Let's check your connection</value></data>
+  <data name="FirstRun.Lede" xml:space="preserve"><value>FinalDPI finds the right method for Discord and Roblox automatically.</value></data>
+  <data name="FirstRun.Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Testing.Headline" xml:space="preserve"><value>Looking for a working method</value></data>
+  <data name="Testing.Step.Preparing" xml:space="preserve"><value>Getting ready…</value></data>
+  <data name="Testing.Step.Network" xml:space="preserve"><value>Checking the internet connection…</value></data>
+  <data name="Testing.Step.Discord" xml:space="preserve"><value>Connecting to Discord…</value></data>
+  <data name="Testing.Step.Roblox" xml:space="preserve"><value>Checking the Roblox website…</value></data>
+  <data name="Testing.Step.Speed" xml:space="preserve"><value>Measuring other sites' speed…</value></data>
+  <data name="Testing.Step.Dns" xml:space="preserve"><value>Trying secure DNS…</value></data>
+  <data name="Testing.Step.Restoring" xml:space="preserve"><value>Restoring the previous connection…</value></data>
+  <data name="Testing.Row.Discord" xml:space="preserve"><value>Discord</value></data>
+  <data name="Testing.Row.Roblox" xml:space="preserve"><value>Roblox website</value></data>
+  <data name="Testing.Row.Others" xml:space="preserve"><value>Other sites' speed</value></data>
+  <data name="Testing.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Working.Headline" xml:space="preserve"><value>Connection ready</value></data>
+  <data name="Working.Lede.DiscordRoblox" xml:space="preserve"><value>Discord and the Roblox website are reachable.</value></data>
+  <data name="Working.Lede.Discord" xml:space="preserve"><value>Discord is reachable.</value></data>
+  <data name="Working.Lede.Roblox" xml:space="preserve"><value>The Roblox website is reachable.</value></data>
+  <data name="Working.Lede.Sites" xml:space="preserve"><value>Your chosen sites are reachable.</value></data>
+  <data name="Voice.Row" xml:space="preserve"><value>Discord voice hasn't been checked yet.</value></data>
+  <data name="Voice.Check" xml:space="preserve"><value>Check voice</value></data>
+  <data name="Voice.Headline" xml:space="preserve"><value>Join a voice channel in Discord.</value></data>
+  <data name="Voice.Lede" xml:space="preserve"><value>Can you hear the other person? Can they hear you?</value></data>
+  <data name="Voice.Yes" xml:space="preserve"><value>Yes, both ways</value></data>
+  <data name="Voice.No" xml:space="preserve"><value>Voice doesn't work</value></data>
+  <data name="Voice.Later" xml:space="preserve"><value>Later</value></data>
+  <data name="NothingToFix.Headline" xml:space="preserve"><value>No extra method needed on this network</value></data>
+  <data name="NothingToFix.Lede" xml:space="preserve"><value>Discord and the Roblox website work without FinalDPI.</value></data>
+  <data name="Paused.Headline" xml:space="preserve"><value>Paused until {0}</value></data>
+  <data name="Paused.Lede" xml:space="preserve"><value>Until then FinalDPI doesn't touch any connection.</value></data>
+  <data name="Paused.Resume" xml:space="preserve"><value>Resume now</value></data>
+  <data name="Exhausted.Headline" xml:space="preserve"><value>No other method left to try on this network</value></data>
+  <data name="Exhausted.Lede" xml:space="preserve"><value>Every method was tried and marked as not working for you.</value></data>
+  <data name="Exhausted.Retry" xml:space="preserve"><value>Retry this network's methods</value></data>
+  <data name="Failed.Headline" xml:space="preserve"><value>The methods tried didn't fix the connection</value></data>
+  <data name="Failed.Retry" xml:space="preserve"><value>Try again</value></data>
+  <data name="Offline.Headline" xml:space="preserve"><value>You seem to be offline</value></data>
+  <data name="Offline.Lede" xml:space="preserve"><value>We'll try again when you're connected.</value></data>
+  <data name="Attention.ServiceUnreachable" xml:space="preserve"><value>Can't reach the FinalDPI service</value></data>
+  <data name="Attention.ServiceUnreachable.Lede" xml:space="preserve"><value>The service is stopped. Starting it needs Windows administrator permission.</value></data>
+  <data name="Attention.StartService" xml:space="preserve"><value>Start the service</value></data>
+  <data name="Attention.RestartRequired" xml:space="preserve"><value>Restart your computer</value></data>
+  <data name="Attention.RestartRequired.Lede" xml:space="preserve"><value>The network driver is stuck. A restart fixes it.</value></data>
+  <data name="Attention.OtherToolRunning" xml:space="preserve"><value>Another connection tool is running</value></data>
+  <data name="Attention.OtherToolRunning.Lede" xml:space="preserve"><value>FinalDPI needs to pause it temporarily to work.</value></data>
+  <data name="Attention.StopOtherTool" xml:space="preserve"><value>Temporarily stop the current connection tool</value></data>
+  <data name="Attention.EngineFailed" xml:space="preserve"><value>The method stopped working</value></data>
+  <data name="Attention.ResolverFailed" xml:space="preserve"><value>Secure DNS couldn't start</value></data>
+  <data name="Attention.ResolverFailed.Lede" xml:space="preserve"><value>Your own DNS settings were restored.</value></data>
+  <data name="Sites.Title" xml:space="preserve"><value>Sites</value></data>
+  <data name="Sites.Groups" xml:space="preserve"><value>Site groups</value></data>
+  <data name="Sites.Group.Discord" xml:space="preserve"><value>Discord</value></data>
+  <data name="Sites.Group.Roblox" xml:space="preserve"><value>Roblox</value></data>
+  <data name="Sites.Group.Adult" xml:space="preserve"><value>Adult sites</value></data>
+  <data name="Sites.Group.Count" xml:space="preserve"><value>{0} sites</value></data>
+  <data name="Sites.Mine" xml:space="preserve"><value>My sites</value></data>
+  <data name="Sites.AutoAdded" xml:space="preserve"><value>Added automatically</value></data>
+  <data name="Sites.AutoAdd.Switch" xml:space="preserve"><value>Add sites that won't open automatically</value></data>
+  <data name="Sites.AutoAdd.Caption" xml:space="preserve"><value>Sites that fail 3 times in a row because of blocking are added to your list.</value></data>
+  <data name="Sites.AddedOn" xml:space="preserve"><value>Added {0:MMMM d}</value></data>
+  <data name="Sites.MoveToWhitelist" xml:space="preserve"><value>Move to Never touch</value></data>
+  <data name="Sites.Whitelist" xml:space="preserve"><value>Never touch</value></data>
+  <data name="Sites.Whitelist.Caption" xml:space="preserve"><value>Sites here take priority over every other list.</value></data>
+  <data name="Sites.Placeholder" xml:space="preserve"><value>Domain, address or IP</value></data>
+  <data name="Sites.Add" xml:space="preserve"><value>Add</value></data>
+  <data name="Sites.Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Sites.Applying" xml:space="preserve"><value>Applying…</value></data>
+  <data name="Sites.Applied" xml:space="preserve"><value>Applied</value></data>
+  <data name="Sites.Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="Sites.ApplyFailed" xml:space="preserve"><value>The change couldn't be applied. The previous list is in use.</value></data>
+  <data name="Sites.PasteResult" xml:space="preserve"><value>{0} sites added · {1} line needs fixing</value></data>
+  <data name="Sites.ParentWhitelisted" xml:space="preserve"><value>Not added · its parent domain is in Never touch.</value></data>
+  <data name="Sites.Error.Empty" xml:space="preserve"><value>Empty line.</value></data>
+  <data name="Sites.Error.NotADomainOrIp" xml:space="preserve"><value>The line isn't a valid domain.</value></data>
+  <data name="Sites.Error.BareTopLevelDomain" xml:space="preserve"><value>A bare extension can't be added (e.g. com).</value></data>
+  <data name="Sites.Error.TooBroad" xml:space="preserve"><value>This range is too broad.</value></data>
+  <data name="Sites.Error.Localhost" xml:space="preserve"><value>Local addresses can't be added.</value></data>
+  <data name="Sites.Error.TooLong" xml:space="preserve"><value>The domain is too long.</value></data>
+  <data name="Details.Title" xml:space="preserve"><value>Details</value></data>
+  <data name="Details.Network" xml:space="preserve"><value>Network</value></data>
+  <data name="Details.Method" xml:space="preserve"><value>Method</value></data>
+  <data name="Details.Dns" xml:space="preserve"><value>DNS</value></data>
+  <data name="Details.Dns.Now" xml:space="preserve"><value>Now: {0}</value></data>
+  <data name="Details.Dns.Caption" xml:space="preserve"><value>A DNS change affects every site on this computer.</value></data>
+  <data name="Details.Dns.Automatic" xml:space="preserve"><value>Automatic</value></data>
+  <data name="Details.Dns.Cloudflare" xml:space="preserve"><value>Cloudflare</value></data>
+  <data name="Details.Dns.Google" xml:space="preserve"><value>Google</value></data>
+  <data name="Details.Dns.AdGuard" xml:space="preserve"><value>AdGuard</value></data>
+  <data name="Details.Dns.Custom" xml:space="preserve"><value>Custom</value></data>
+  <data name="Details.Dns.Keep" xml:space="preserve"><value>Keep my DNS</value></data>
+  <data name="Details.Dns.Encrypted" xml:space="preserve"><value>{0}, encrypted</value></data>
+  <data name="Details.Logs" xml:space="preserve"><value>Open logs</value></data>
+  <data name="Details.Diagnostics" xml:space="preserve"><value>Export diagnostics</value></data>
+  <data name="Details.Language" xml:space="preserve"><value>Language</value></data>
+  <data name="Details.Tray" xml:space="preserve"><value>Tray icon</value></data>
+  <data name="Details.About" xml:space="preserve"><value>About and licences</value></data>
+  <data name="Details.Advanced" xml:space="preserve"><value>Advanced</value></data>
+  <data name="Details.Isp" xml:space="preserve"><value>Internet provider</value></data>
+  <data name="Details.Isp.Auto" xml:space="preserve"><value>Automatic: {0}</value></data>
+  <data name="Details.TestMode" xml:space="preserve"><value>Test type</value></data>
+  <data name="Details.TestMode.Quick" xml:space="preserve"><value>Quick</value></data>
+  <data name="Details.TestMode.Standard" xml:space="preserve"><value>Standard</value></data>
+  <data name="Details.TestMode.Full" xml:space="preserve"><value>Full</value></data>
+  <data name="Details.Params" xml:space="preserve"><value>Method parameters</value></data>
+  <data name="Details.Params.ReadOnly" xml:space="preserve"><value>read-only</value></data>
+  <data name="Details.ResetMarks" xml:space="preserve"><value>Reset marked methods</value></data>
+  <data name="Details.ResetMarks.Caption" xml:space="preserve"><value>{0} methods marked on this network</value></data>
+  <data name="Details.RemoveOtherTools" xml:space="preserve"><value>Remove other connection tools</value></data>
+  <data name="Tray.Open" xml:space="preserve"><value>Open FinalDPI</value></data>
+  <data name="Tray.Pause" xml:space="preserve"><value>Pause for 15 minutes</value></data>
+  <data name="Tray.Resume" xml:space="preserve"><value>Resume now</value></data>
+  <data name="Tray.HideIcon" xml:space="preserve"><value>Hide tray icon</value></data>
+  <data name="Toast.AutoAdded" xml:space="preserve"><value>{0} sites added automatically</value></data>
+  <data name="Toast.Show" xml:space="preserve"><value>Show</value></data>
+  <data name="Toast.DnsOn" xml:space="preserve"><value>Secure DNS turned on — your provider was redirecting Discord.</value></data>
+  <data name="Isp.Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Isp.TurkTelekom" xml:space="preserve"><value>Türk Telekom</value></data>
+  <data name="Isp.Superonline" xml:space="preserve"><value>Superonline</value></data>
+  <data name="Isp.Vodafone" xml:space="preserve"><value>Vodafone</value></data>
+  <data name="Isp.Kablonet" xml:space="preserve"><value>Türksat Kablonet</value></data>
+  <data name="Isp.TelekomMobil" xml:space="preserve"><value>Türk Telekom Mobile</value></data>
+  <data name="Isp.TurkcellMobil" xml:space="preserve"><value>Turkcell</value></data>
+  <data name="Isp.VodafoneMobil" xml:space="preserve"><value>Vodafone Mobile</value></data>
+</root>
