@@ -4,6 +4,12 @@ obj/
 *.user
 out/
 artifacts/
-*.exe
-!engine/**/*.exe
 .superpowers/
+# fetched by build/fetch-deps.ps1 (pinned + hashed)
+engine/zapret2/
+engine/windivert/
+engine/dnscrypt-proxy/
+data/lists/adult-oisd-nsfw.txt.gz
+engine/goodbyedpi/bin/
+engine/goodbyedpi/*.o
+engine/goodbyedpi/tests/*.exe
