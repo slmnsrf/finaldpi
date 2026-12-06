@@ -9,7 +9,7 @@ public class ListFileTests
     [Fact]
     public void Read_SkipsCommentsBlanksAndInvalid()
     {
-        var entries = ListFile.Read(new StringReader("# header\n\nfoo.com\r\n*.bar.com\nlocalhost\nfoo.com\n"));
+        var entries = ListFile.Read(new StringReader("# header\n\nfoo.com\r\n*.bar.com\nlocalhost\ncom\nfoo.com\n"));
 
         Assert.Equal(["foo.com", "bar.com"], entries.Select(e => e.Value));
     }

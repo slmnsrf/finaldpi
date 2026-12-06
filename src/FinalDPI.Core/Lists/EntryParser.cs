@@ -28,10 +28,16 @@ public static class EntryParser
     private static readonly IdnMapping Idn = new() { UseStd3AsciiRules = true, AllowUnassigned = false };
 
     /// <summary>Parses one entry.</summary>
-    public static ParseResult Parse(string input)
+    public static ParseResult Parse(string input) => Parse(input, allowTopLevelDomain: false);
+
+    /// <summary>
+    /// Parses one entry; <paramref name="allowTopLevelDomain"/> accepts a single label (<c>porn</c>) as a
+    /// <see cref="EntryKind.Domain"/>. Only for curated data files such as OISD, never for user input.
+    /// </summary>
+    internal static ParseResult Parse(string input, bool allowTopLevelDomain)
     {
         ArgumentNullException.ThrowIfNull(input);
-        var (entry, error) = ParseCore(input);
+        var (entry, error) = ParseCore(input, allowTopLevelDomain);
         return new ParseResult(entry, input, error);
     }
 
@@ -66,7 +72,7 @@ public static class EntryParser
         return results;
     }
 
-    private static (Entry? Entry, ParseError? Error) ParseCore(string input)
+    private static (Entry? Entry, ParseError? Error) ParseCore(string input, bool allowTopLevelDomain)
     {
         var s = input.Trim();
         if (s.Length == 0)
@@ -160,7 +166,7 @@ public static class EntryParser
             return (IpEntry(v4), null);
         }
 
-        return ParseHost(s, exact);
+        return ParseHost(s, exact, allowTopLevelDomain);
     }
 
     private static (Entry? Entry, ParseError? Error) ParseCidr(IPAddress address, string prefixText)
@@ -193,7 +199,7 @@ public static class EntryParser
         return (new Entry(EntryKind.Cidr, $"{network}/{prefix.ToString(CultureInfo.InvariantCulture)}"), null);
     }
 
-    private static (Entry? Entry, ParseError? Error) ParseHost(string host, bool exact)
+    private static (Entry? Entry, ParseError? Error) ParseHost(string host, bool exact, bool allowTopLevelDomain)
     {
         if (host.StartsWith("*.", StringComparison.Ordinal))
         {
@@ -279,7 +285,7 @@ public static class EntryParser
             return (null, ParseError.Localhost);
         }
 
-        if (labels.Length == 1)
+        if (labels.Length == 1 && !allowTopLevelDomain)
         {
             return (null, ParseError.BareTopLevelDomain);
         }

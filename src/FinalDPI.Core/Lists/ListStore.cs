@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace FinalDPI.Core.Lists;
 
@@ -280,77 +279,3 @@ public sealed class ListStore
     private static ListState Replace(ListState s, ListGroup group) =>
         s with { Groups = s.Groups.Select(g => g.Id == group.Id ? group : g).ToList() };
 }
-
-/// <summary>Write-to-temp, flush, rename-over helper shared by the list writers.</summary>
-internal static class AtomicFile
-{
-    /// <summary>Writes <paramref name="path"/> via <c>path.tmp</c> + rename, retrying the rename briefly on sharing violations.</summary>
-    public static void Write(string path, Action<Stream> write)
-    {
-        var tmp = path + ".tmp";
-        using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 64 * 1024))
-        {
-            write(fs);
-            fs.Flush(flushToDisk: true);
-        }
-
-        MoveWithRetry(tmp, path);
-    }
-
-    /// <summary>
-    /// Renames <paramref name="from"/> over <paramref name="to"/>. A reader holding the target open without delete
-    /// sharing makes the rename fail on Windows; retry for up to ~1 s before giving up.
-    /// </summary>
-    public static void MoveWithRetry(string from, string to)
-    {
-        for (var attempt = 0; ; attempt++)
-        {
-            try
-            {
-                File.Move(from, to, overwrite: true);
-                return;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 20)
-            {
-                Thread.Sleep(50);
-            }
-        }
-    }
-}
-
-internal sealed class ListStateDto
-{
-    public int Version { get; set; }
-
-    public long Revision { get; set; }
-
-    public List<GroupDto>? Groups { get; set; }
-
-    public List<EntryDto>? Whitelist { get; set; }
-}
-
-internal sealed class GroupDto
-{
-    public GroupId Id { get; set; }
-
-    public bool Enabled { get; set; }
-
-    public List<EntryDto>? Entries { get; set; }
-}
-
-internal sealed class EntryDto
-{
-    public string? Value { get; set; }
-
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public DateTimeOffset? AddedAt { get; set; }
-}
-
-[JsonSourceGenerationOptions(
-    WriteIndented = true,
-    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-    UseStringEnumConverter = true,
-    ReadCommentHandling = JsonCommentHandling.Skip,
-    AllowTrailingCommas = true)]
-[JsonSerializable(typeof(ListStateDto))]
-internal sealed partial class ListsJsonContext : JsonSerializerContext;
