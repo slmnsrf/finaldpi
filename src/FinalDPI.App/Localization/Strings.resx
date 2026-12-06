@@ -17,7 +17,7 @@
   <data name="Testing.Step.Preparing" xml:space="preserve"><value>Getting ready…</value></data>
   <data name="Testing.Step.Network" xml:space="preserve"><value>Checking the internet connection…</value></data>
   <data name="Testing.Step.Discord" xml:space="preserve"><value>Connecting to Discord…</value></data>
-  <data name="Testing.Step.Roblox" xml:space="preserve"><value>Checking the Roblox website…</value></data>
+  <data name="Testing.Step.Roblox" xml:space="preserve"><value>Connecting to the Roblox website…</value></data>
   <data name="Testing.Step.Speed" xml:space="preserve"><value>Measuring other sites' speed…</value></data>
   <data name="Testing.Step.Dns" xml:space="preserve"><value>Trying secure DNS…</value></data>
   <data name="Testing.Step.Restoring" xml:space="preserve"><value>Restoring the previous connection…</value></data>
@@ -43,14 +43,14 @@
   <data name="Paused.Lede" xml:space="preserve"><value>Until then FinalDPI doesn't touch any connection.</value></data>
   <data name="Paused.Resume" xml:space="preserve"><value>Resume now</value></data>
   <data name="Exhausted.Headline" xml:space="preserve"><value>No other method left to try on this network</value></data>
-  <data name="Exhausted.Lede" xml:space="preserve"><value>Every method was tried and marked as not working for you.</value></data>
+  <data name="Exhausted.Lede" xml:space="preserve"><value>If you retry, this network's methods are checked from the start.</value></data>
   <data name="Exhausted.Retry" xml:space="preserve"><value>Retry this network's methods</value></data>
   <data name="Failed.Headline" xml:space="preserve"><value>The methods tried didn't fix the connection</value></data>
   <data name="Failed.Retry" xml:space="preserve"><value>Try again</value></data>
   <data name="Offline.Headline" xml:space="preserve"><value>You seem to be offline</value></data>
   <data name="Offline.Lede" xml:space="preserve"><value>We'll try again when you're connected.</value></data>
   <data name="Attention.ServiceUnreachable" xml:space="preserve"><value>Can't reach the FinalDPI service</value></data>
-  <data name="Attention.ServiceUnreachable.Lede" xml:space="preserve"><value>The service is stopped. Starting it needs Windows administrator permission.</value></data>
+  <data name="Attention.ServiceUnreachable.Lede" xml:space="preserve"><value>The service has stopped. Starting it needs administrator permission.</value></data>
   <data name="Attention.StartService" xml:space="preserve"><value>Start the service</value></data>
   <data name="Attention.RestartRequired" xml:space="preserve"><value>Restart your computer</value></data>
   <data name="Attention.RestartRequired.Lede" xml:space="preserve"><value>The network driver is stuck. A restart fixes it.</value></data>
@@ -103,9 +103,9 @@
   <data name="Details.Dns.Keep" xml:space="preserve"><value>Keep my DNS</value></data>
   <data name="Details.Dns.Encrypted" xml:space="preserve"><value>{0}, encrypted</value></data>
   <data name="Details.Logs" xml:space="preserve"><value>Open logs</value></data>
-  <data name="Details.Diagnostics" xml:space="preserve"><value>Export diagnostics</value></data>
+  <data name="Details.Diagnostics" xml:space="preserve"><value>Export diagnostic data</value></data>
   <data name="Details.Language" xml:space="preserve"><value>Language</value></data>
-  <data name="Details.Tray" xml:space="preserve"><value>Tray icon</value></data>
+  <data name="Details.Tray" xml:space="preserve"><value>Show tray icon</value></data>
   <data name="Details.About" xml:space="preserve"><value>About and licences</value></data>
   <data name="Details.Advanced" xml:space="preserve"><value>Advanced</value></data>
   <data name="Details.Isp" xml:space="preserve"><value>Internet provider</value></data>
@@ -116,7 +116,7 @@
   <data name="Details.TestMode.Full" xml:space="preserve"><value>Full</value></data>
   <data name="Details.Params" xml:space="preserve"><value>Method parameters</value></data>
   <data name="Details.Params.ReadOnly" xml:space="preserve"><value>read-only</value></data>
-  <data name="Details.ResetMarks" xml:space="preserve"><value>Reset marked methods</value></data>
+  <data name="Details.ResetMarks" xml:space="preserve"><value>Clear this network's method marks</value></data>
   <data name="Details.ResetMarks.Caption" xml:space="preserve"><value>{0} methods marked on this network</value></data>
   <data name="Details.RemoveOtherTools" xml:space="preserve"><value>Remove other connection tools</value></data>
   <data name="Tray.Open" xml:space="preserve"><value>Open FinalDPI</value></data>
@@ -134,4 +134,28 @@
   <data name="Isp.TelekomMobil" xml:space="preserve"><value>Türk Telekom Mobile</value></data>
   <data name="Isp.TurkcellMobil" xml:space="preserve"><value>Turkcell</value></data>
   <data name="Isp.VodafoneMobil" xml:space="preserve"><value>Vodafone Mobile</value></data>
+  <data name="Partial.Headline" xml:space="preserve"><value>Connection partly ready</value></data>
+  <data name="Summary.Reachable" xml:space="preserve"><value>{0} reachable.</value></data>
+  <data name="Summary.Unreachable" xml:space="preserve"><value>{0} not reachable.</value></data>
+  <data name="Summary.Discord" xml:space="preserve"><value>Discord is</value></data>
+  <data name="Summary.Roblox" xml:space="preserve"><value>The Roblox website is</value></data>
+  <data name="Summary.Sites" xml:space="preserve"><value>Your chosen sites are</value></data>
+  <data name="Testing.Row.Done" xml:space="preserve"><value>{0}, done</value></data>
+  <data name="Testing.Row.Running" xml:space="preserve"><value>{0}, checking</value></data>
+  <data name="Testing.Row.Waiting" xml:space="preserve"><value>{0}, waiting</value></data>
+  <data name="Testing.Row.Failed" xml:space="preserve"><value>{0}, failed</value></data>
+  <data name="Attention.ServiceUnreachable.Reconnecting" xml:space="preserve"><value>Reconnecting to the service…</value></data>
+  <data name="Offline.Queued" xml:space="preserve"><value>We'll try again when the internet is back.</value></data>
+  <data name="Voice.Searching" xml:space="preserve"><value>Looking for another method for voice…</value></data>
+  <data name="Voice.UsePrevious" xml:space="preserve"><value>Use the previous method</value></data>
+  <data name="Sites.Error.DoubleDot" xml:space="preserve"><value>A domain can't have two dots in a row.</value></data>
+  <data name="Sites.AutoAdd.CaptionOff" xml:space="preserve"><value>New sites aren't added automatically. Sites added earlier stay in the list.</value></data>
+  <data name="Sites.Field.Mine" xml:space="preserve"><value>Add to My sites</value></data>
+  <data name="Sites.Field.Whitelist" xml:space="preserve"><value>Add to Never touch</value></data>
+  <data name="Sites.Search.Mine" xml:space="preserve"><value>Search My sites</value></data>
+  <data name="Sites.Search.AutoAdded" xml:space="preserve"><value>Search Added automatically</value></data>
+  <data name="Sites.Search.Whitelist" xml:space="preserve"><value>Search Never touch</value></data>
+  <data name="Sites.RemoveNamed" xml:space="preserve"><value>Remove {0} from the list</value></data>
+  <data name="Sites.MoveNamed" xml:space="preserve"><value>Move {0} to Never touch</value></data>
+  <data name="Tray.Tooltip" xml:space="preserve"><value>FinalDPI — {0}</value></data>
 </root>
