@@ -1,0 +1,15 @@
+# FinalDPI built-in group: Discord
+# One entry per line; a domain covers its subdomains; ^host = exact host only.
+# Based on SplitWire-Turkey's blacklist (MIT), extended with the domains Discord clients use.
+discord.com
+discord.gg
+discordapp.com
+discordapp.net
+discord.media
+discordcdn.com
+discord.dev
+discord.new
+discord.gift
+discordstatus.com
+dis.gd
+discord.co
