@@ -48,7 +48,10 @@ tr.Desc=Discord ve Roblox'u açar.
 en.Desc=Unblocks Discord and Roblox.
 
 [Files]
-Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#StageDir}\*"; DestDir: "{app}"; Excludes: "*.sys"; Flags: ignoreversion recursesubdirs createallsubdirs
+; The WinDivert driver stays loaded after our engine exits (field finding). PrepareToInstall unloads our own copy;
+; if it is still locked, replace it at the next restart instead of asking.
+Source: "{#StageDir}\*.sys"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs restartreplace uninsrestartdelete
 
 [Dirs]
 Name: "{commonappdata}\FinalDPI"; Flags: uninsneveruninstall
@@ -118,6 +121,27 @@ begin
       end;
 end;
 
+// Unloads the WinDivert driver only when it is FinalDPI's own copy (binary under {app}); never another tool's.
+procedure StopOwnDriver;
+var
+  Code, I: Integer;
+  Tmp: String;
+  Lines: TArrayOfString;
+begin
+  Tmp := ExpandConstant('{tmp}\sc-qc-windivert.txt');
+  if not Exec(ExpandConstant('{cmd}'), '/c sc.exe qc WinDivert > "' + Tmp + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
+    Exit;
+  if not LoadStringsFromFile(Tmp, Lines) then
+    Exit;
+  for I := 0 to GetArrayLength(Lines) - 1 do
+    if (Pos('BINARY_PATH_NAME', Lines[I]) > 0) and (Pos(Uppercase(ExpandConstant('{app}')), Uppercase(Lines[I])) > 0) then
+    begin
+      Exec(ExpandConstant('{sys}\sc.exe'), 'stop WinDivert', '', SW_HIDE, ewWaitUntilTerminated, Code);
+      Sleep(1500);
+      Exit;
+    end;
+end;
+
 function OtherToolsRunning: String;
 var
   Names: TArrayOfString;
@@ -145,6 +169,7 @@ begin
   if ServiceExists then
     Exec(ExpandConstant('{sys}\sc.exe'), 'stop FinalDPI', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Sleep(1500);
+  StopOwnDriver;
   Others := OtherToolsRunning;
   if (Others <> '') and not WizardSilent then
     MsgBox(FmtMessage(CustomMessage('OtherTools'), [Others]), mbInformation, MB_OK);
