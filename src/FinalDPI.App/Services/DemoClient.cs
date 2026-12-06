@@ -383,8 +383,12 @@ public sealed class DemoClient : IFinalDpiClient, IServiceHost
             case VoiceAnswerKind.Later:
                 Publish(_status with { Voice = VoiceState.Later });
                 break;
+            case VoiceAnswerKind.No when _status.VoiceTrial:
+                // Like the service: No during a trial keeps the previous setup.
+                Publish(_status with { VoiceTrial = false, Method = _previousMethod ?? _status.Method, Voice = VoiceState.NotWorking });
+                break;
             case VoiceAnswerKind.No:
-                _previousMethod = _status.VoiceTrial ? _previousMethod : _status.Method;
+                _previousMethod = _status.Method;
                 RunVoiceSearch();
                 break;
         }

@@ -65,7 +65,7 @@ public class ShellViewModelTests
     }
 
     [Fact]
-    public async Task VoiceFlow_No_Searches_Then_TrialAsksAgain_UsePreviousCancels()
+    public async Task VoiceFlow_No_Searches_Then_TrialAsksAgain_UsePreviousAnswersNo()
     {
         var client = new FakeClient();
         var vm = Statuses.Shell(client);
@@ -87,8 +87,9 @@ public class ShellViewModelTests
         Assert.True(vm.Screen.VoiceTrial);
         Assert.Equal(2, prompted);
 
+        client.Calls.Clear();
         await vm.VoiceUsePreviousCommand.ExecuteAsync(null);
-        Assert.Contains("CancelTest", client.Calls);
+        Assert.Equal(["Voice No"], client.Calls); // the service restores the previous method on No during a trial
     }
 
     [Fact]

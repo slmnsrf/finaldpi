@@ -16,6 +16,7 @@ public sealed partial class Supervisor
 {
     private volatile bool _testing;
     private volatile bool _testRestoring;
+    private volatile TestChecklist? _lastChecklist;
     private CancellationTokenSource? _testCts;
     private Task _testDone = Task.CompletedTask;
     private AttentionReason? _attentionBeforeTest;
@@ -213,6 +214,7 @@ public sealed partial class Supervisor
         _restarts.Reset();
         _running = null; // the runner owns the engines until the outcome is handled
         _testRestoring = false;
+        _lastChecklist = null;
         _testing = true;
         var cts = CancellationTokenSource.CreateLinkedTokenSource(_stopping.Token);
         _testCts = cts;
@@ -324,7 +326,7 @@ public sealed partial class Supervisor
 
         if (outcome.Kind != TestOutcomeKind.Busy)
         {
-            SaveState(_state with { LastTest = new LastTestSummary(_clock.GetUtcNow(), MapOutcome(outcome.Kind)) });
+            SaveState(_state with { LastTest = new LastTestSummary(_clock.GetUtcNow(), MapOutcome(outcome.Kind), _lastChecklist) });
             WriteLastTestReport(request, outcome);
         }
 
@@ -448,9 +450,15 @@ public sealed partial class Supervisor
             }
 
             var c = value.Checklist;
+            var checklist = new TestChecklist(c.GetValueOrDefault(ChecklistKeys.Discord), c.GetValueOrDefault(ChecklistKeys.Roblox), c.GetValueOrDefault(ChecklistKeys.OthersFast));
+            if (value.Step != RunnerTestStep.RestoringPrevious)
+            {
+                owner._lastChecklist = checklist; // results of the method that decided the outcome (Astra review #1)
+            }
+
             owner._sink.PublishTestProgress(new TestProgressEvent(
                 MapStep(value.Step),
-                new TestChecklist(c.GetValueOrDefault(ChecklistKeys.Discord), c.GetValueOrDefault(ChecklistKeys.Roblox), c.GetValueOrDefault(ChecklistKeys.OthersFast)),
+                checklist,
                 value.Index,
                 value.Total));
         }

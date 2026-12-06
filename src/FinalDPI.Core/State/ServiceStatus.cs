@@ -99,7 +99,7 @@ public sealed record LastTestSummary(DateTimeOffset When, LastTestOutcome Outcom
 /// <param name="TrayIconVisible">Whether the tray icon is shown (A8).</param>
 /// <param name="VoiceTrial">
 /// After "Ses çalışmıyor" (A3, Astra review #5): a replacement method is running as a trial and the voice question is
-/// asked again. The committed method is kept until <c>VoiceAnswer(Yes)</c>; <c>CancelTest</c> restores it
+/// asked again. The committed method is kept until <c>VoiceAnswer(Yes)</c>; <c>VoiceAnswer(No)</c> during the trial restores it
 /// ("Önceki yöntemi kullan").
 /// </param>
 public sealed record ServiceStatus(

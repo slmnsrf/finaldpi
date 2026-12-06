@@ -289,7 +289,11 @@ public sealed partial class ShellViewModel : ObservableObject
     private async Task VoiceUsePreviousAsync()
     {
         _voicePrompt = false;
-        await Call(() => _client.CancelTestAsync()).ConfigureAwait(true);
+        // During a voice trial the service treats VoiceAnswer(No) as "keep the previous setup"; while the voice search
+        // itself is still running, cancelling it restores the previous method.
+        await Call(() => _status?.VoiceTrial == true && _status.State != MainState.Testing
+            ? _client.VoiceAnswerAsync(VoiceAnswerKind.No)
+            : _client.CancelTestAsync()).ConfigureAwait(true);
         Rebuild();
     }
 

@@ -530,6 +530,8 @@ public sealed class SupervisorTests
         Assert.Equal("z2-va", h.Z2.Running?.Id);
         Assert.Equal("z2-va", sup.Status.Method?.CandidateId);
         Assert.Equal(VoiceState.Unchecked, sup.Status.Voice);
+        Assert.True(sup.Status.VoiceTrial);                                   // the app asks again, offers "use previous"
+        Assert.NotNull(sup.Status.LastTest?.Results);                         // per-group results for the summary
         Assert.Equal("gd-a", sup.State.Committed?.CandidateId);              // still the committed config
         Assert.Equal("gd-a", h.Store.LoadState().Committed?.CandidateId);    // and on disk: a reboot starts gd-a
         Assert.Empty(new MarkStore(h.Paths.DataDir).Get(IspId.TurkTelekom)); // VoiceNo never marks
@@ -539,6 +541,7 @@ public sealed class SupervisorTests
         Assert.Equal("z2-va", h.Store.LoadState().Committed?.CandidateId);
         Assert.Equal("gd-a", h.Store.LoadState().Previous?.CandidateId);
         Assert.Equal(VoiceState.Confirmed, sup.Status.Voice);
+        Assert.False(sup.Status.VoiceTrial);
         Assert.Equal("z2-va", h.Z2.Running?.Id);
     }
 
@@ -558,6 +561,7 @@ public sealed class SupervisorTests
         Assert.Equal("gd-a", h.Gd.Running?.Id);
         Assert.Equal("gd-a", sup.Status.Method?.CandidateId);
         Assert.Equal(VoiceState.NotWorking, sup.Status.Voice);
+        Assert.False(sup.Status.VoiceTrial);
         Assert.Equal("gd-a", h.Store.LoadState().Committed?.CandidateId);
     }
 

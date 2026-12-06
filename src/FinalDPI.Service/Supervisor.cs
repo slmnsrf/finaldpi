@@ -331,7 +331,7 @@ public sealed partial class Supervisor : IPipeHandler, IHostedService, IAsyncDis
             VoiceRecord.For(state.Voice, isp, method?.Id),
             isp,
             _ispDetected,
-            method is null ? null : new ActiveMethod(method.Id, method.Engine, method.Id),
+            method is null ? null : new ActiveMethod(method.Id, method.Engine, DisplayName(method)),
             new DnsSummary(settings.Dns, state.DnsEffective, settings.DnsCustom),
             main == MainState.NeedsAttention ? _attention : null,
             groups,
@@ -341,7 +341,20 @@ public sealed partial class Supervisor : IPipeHandler, IHostedService, IAsyncDis
             HasMarkedMethods: _marks.Get(isp).Count > 0,
             RetryOnReconnect: _retry is not null,
             Language: settings.Language,
-            TrayIconVisible: settings.TrayIconVisible);
+            TrayIconVisible: settings.TrayIconVisible,
+            VoiceTrial: _trial is not null);
+    }
+
+    /// <summary>Short readable name for Details: "GoodbyeDPI · Standart", "GoodbyeDPI · 7", "Zapret2 · multidisorder (ses)".</summary>
+    internal static string DisplayName(Candidate c)
+    {
+        var engine = c.Engine == EngineKind.GoodbyeDpi ? "GoodbyeDPI" : "Zapret2";
+        var rest = c.Id.Contains('-') ? c.Id[(c.Id.IndexOf('-') + 1)..] : c.Id;
+        rest = rest == "standard" ? "Standart"
+            : int.TryParse(rest, out var n) ? n.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : rest.EndsWith("-voice", StringComparison.Ordinal) ? rest[..^"-voice".Length] + " (ses)"
+            : rest;
+        return $"{engine} · {rest}";
     }
 
     private int SafeCount(GroupId id)
