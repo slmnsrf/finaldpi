@@ -104,6 +104,15 @@ internal sealed class ScriptedServiceControl(AutoAdvanceClock clock) : IServiceC
         }
     }
 
+    public void Start(string name)
+    {
+        lock (_gate)
+        {
+            Calls.Add("start:" + name);
+            _states[name] = _ => ServiceState.Running;
+        }
+    }
+
     public void Delete(string name)
     {
         lock (_gate)

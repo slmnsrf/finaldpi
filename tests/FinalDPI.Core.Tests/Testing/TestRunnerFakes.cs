@@ -226,6 +226,8 @@ internal sealed class FakeServiceControl : IServiceControl
     public void Stop(string name) => throw new InvalidOperationException("the runner must never stop services");
 
     public void Delete(string name) => throw new InvalidOperationException("the runner must never delete services");
+
+    public void Start(string name) => throw new InvalidOperationException("the runner must never start services");
 }
 
 internal sealed class FakeDnsStep(FakeNet net) : IDnsStep

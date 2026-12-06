@@ -24,4 +24,10 @@ public interface IServiceControl
 
     /// <summary>Marks the service for deletion.</summary>
     void Delete(string name);
+
+    /// <summary>
+    /// Sends a start request and returns without waiting. Used only to restart other tools FinalDPI itself stopped
+    /// (amendment A16: <c>RestoreOtherTools</c>, uninstall).
+    /// </summary>
+    void Start(string name);
 }

@@ -63,6 +63,13 @@ public sealed partial class ScServiceControl : IServiceControl
         controller.Stop();
     }
 
+    public void Start(string name)
+    {
+        Validate(name);
+        using var controller = new ServiceController(name);
+        controller.Start();
+    }
+
     public void Delete(string name)
     {
         Validate(name);
