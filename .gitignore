@@ -13,3 +13,4 @@ data/lists/adult-oisd-nsfw.txt.gz
 engine/goodbyedpi/bin/
 engine/goodbyedpi/*.o
 engine/goodbyedpi/tests/*.exe
+.claude/worktrees/
