@@ -54,7 +54,7 @@ pwsh build/publish.ps1        # everything above + self-contained publish + inst
 
 Layout: `src/FinalDPI.Core` (platform-neutral logic), `src/FinalDPI.Service` (Windows service),
 `src/FinalDPI.App` (WPF app), `engine/goodbyedpi` (fork, see `NOTICE-FinalDPI.md`),
-`installer/`, `docs/` (design, plan, reviews).
+`installer/`.
 
 ## Legal note
 
