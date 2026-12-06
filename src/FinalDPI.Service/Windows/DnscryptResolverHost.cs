@@ -5,7 +5,7 @@ using FinalDPI.Core.Dns;
 namespace FinalDPI.Service.Windows;
 
 /// <summary>Runs the bundled dnscrypt-proxy.exe as a child process of the service.</summary>
-public sealed class DnscryptResolverHost(string exePath, ICommandRunner runner, Action<Process>? onStarted = null) : IResolverHost, IDisposable
+public sealed class DnscryptResolverHost(string exePath, ICommandRunner runner, Action<Process>? onStarted = null, Action<string>? log = null) : IResolverHost, IDisposable
 {
     private Process? _process;
 
@@ -24,15 +24,34 @@ public sealed class DnscryptResolverHost(string exePath, ICommandRunner runner, 
             UseShellExecute = false,
             CreateNoWindow = true,
             WorkingDirectory = Path.GetDirectoryName(configPath)!,
+            // Field bug (first install): started from the LocalSystem service with no console and no std handles,
+            // dnscrypt-proxy exits at once. Redirecting gives it valid handles; its log goes to the service log.
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            RedirectStandardInput = true,
         };
         psi.ArgumentList.Add("-config");
         psi.ArgumentList.Add(configPath);
         var p = Process.Start(psi) ?? throw new InvalidOperationException("dnscrypt-proxy did not start");
         p.EnableRaisingEvents = true;
-        p.Exited += (_, _) => { if (ReferenceEquals(_process, p)) UnexpectedExit?.Invoke(); };
+        p.OutputDataReceived += (_, e) => { if (!string.IsNullOrWhiteSpace(e.Data)) log?.Invoke(e.Data); };
+        p.ErrorDataReceived += (_, e) => { if (!string.IsNullOrWhiteSpace(e.Data)) log?.Invoke(e.Data); };
+        p.Exited += (_, _) =>
+        {
+            log?.Invoke($"dnscrypt-proxy exited ({SafeExitCode(p)})");
+            if (ReferenceEquals(_process, p)) UnexpectedExit?.Invoke();
+        };
         _process = p;
         onStarted?.Invoke(p);
-        return Task.Delay(TimeSpan.FromMilliseconds(500), ct); // listener bind
+        p.BeginOutputReadLine();
+        p.BeginErrorReadLine();
+        return Task.CompletedTask; // readiness is polled by DnsManager
+    }
+
+    private static string SafeExitCode(Process p)
+    {
+        try { return p.ExitCode.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+        catch (InvalidOperationException) { return "?"; }
     }
 
     public async Task StopAsync(CancellationToken ct)

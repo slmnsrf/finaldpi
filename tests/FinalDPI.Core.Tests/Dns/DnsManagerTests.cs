@@ -59,10 +59,32 @@ public sealed class DnsManagerTests : IDisposable
     public async Task ResolverUnhealthy_AdaptersUntouched()
     {
         var api = new FakeAdapterApi(Wifi());
-        var m = new DnsManager(api, new FakeResolver { HealthyWhenRunning = false }, _dir);
+        var m = new DnsManager(api, new FakeResolver { HealthyWhenRunning = false }, _dir, readyTimeout: TimeSpan.FromMilliseconds(300));
 
         Assert.Equal(DnsApplyResult.ResolverFailed, await m.ApplyAsync(DnsChoice.Cloudflare, null, default));
 
+        Assert.Equal(0, api.SetCalls);
+    }
+
+    [Fact]
+    public async Task SlowListener_IsPolledUntilItAnswers()
+    {
+        var api = new FakeAdapterApi(Wifi());
+        var m = new DnsManager(api, new FakeResolver { UnansweredAfterStart = 4 }, _dir, readyTimeout: TimeSpan.FromSeconds(5));
+
+        Assert.Equal(DnsApplyResult.Applied, await m.ApplyAsync(DnsChoice.Cloudflare, null, default));
+    }
+
+    [Fact]
+    public async Task ResolverExitsAtStart_FailsFastWithoutTouchingAdapters()
+    {
+        var api = new FakeAdapterApi(Wifi());
+        var m = new DnsManager(api, new FakeResolver { ExitsAfterStart = true }, _dir, readyTimeout: TimeSpan.FromSeconds(30));
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+
+        Assert.Equal(DnsApplyResult.ResolverFailed, await m.ApplyAsync(DnsChoice.Cloudflare, null, default));
+
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(5));
         Assert.Equal(0, api.SetCalls);
     }
 
@@ -216,16 +238,33 @@ public sealed class DnsManagerTests : IDisposable
         public bool ForeignAnswers { get; set; }
         public bool IsRunning { get; private set; }
 
+        /// <summary>Queries answered "port unreachable" after start, before the listener binds (field bug).</summary>
+        public int UnansweredAfterStart { get; init; }
+
+        /// <summary>The process exits right after start (field bug: no std handles under LocalSystem).</summary>
+        public bool ExitsAfterStart { get; init; }
+
+        public int Queries { get; private set; }
+
         public Task<bool> CheckConfigAsync(string configPath, CancellationToken ct) =>
             Task.FromResult(ConfigOk && File.ReadAllText(configPath).Contains("[static]"));
 
-        public Task StartAsync(string configPath, CancellationToken ct) { IsRunning = true; return Task.CompletedTask; }
+        public Task StartAsync(string configPath, CancellationToken ct)
+        {
+            IsRunning = !ExitsAfterStart;
+            Queries = 0;
+            return Task.CompletedTask;
+        }
 
         public Task StopAsync(CancellationToken ct) { IsRunning = false; return Task.CompletedTask; }
 
         public void Crash() => IsRunning = false;
 
-        public Task<bool> AnswersAsync(IPAddress server, string name, TimeSpan timeout, CancellationToken ct) =>
-            Task.FromResult(IsRunning ? HealthyWhenRunning : ForeignAnswers);
+        public Task<bool> AnswersAsync(IPAddress server, string name, TimeSpan timeout, CancellationToken ct)
+        {
+            if (!IsRunning) return Task.FromResult(ForeignAnswers);
+            Queries++;
+            return Task.FromResult(HealthyWhenRunning && Queries > UnansweredAfterStart);
+        }
     }
 }

@@ -439,7 +439,7 @@ internal sealed class SupHarness : IAsyncDisposable
         Directory.CreateDirectory(Paths.DataDir);
         Gd = new SupEngine(EngineKind.GoodbyeDpi, Net, Paths.ListsDir);
         Z2 = new SupEngine(EngineKind.Zapret2, Net, Paths.ListsDir);
-        Dns = new DnsManager(Adapters, Resolver, Paths.DataDir);
+        Dns = new DnsManager(Adapters, Resolver, Paths.DataDir, readyTimeout: TimeSpan.FromMilliseconds(300));
     }
 
     public ServicePaths Paths { get; }

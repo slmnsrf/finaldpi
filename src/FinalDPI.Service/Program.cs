@@ -60,7 +60,11 @@ internal static class ServiceHost
         services.AddSingleton<JobObject>();
         services.AddSingleton<WindowsNetworkMonitor>();
         services.AddSingleton(_ => new HttpClient { Timeout = TimeSpan.FromSeconds(60) });
-        services.AddSingleton(sp => new DnscryptResolverHost(paths.DnscryptExe, new CommandRunner(), sp.GetRequiredService<JobObject>().Assign));
+        services.AddSingleton(sp =>
+        {
+            var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger("dnscrypt-proxy");
+            return new DnscryptResolverHost(paths.DnscryptExe, new CommandRunner(), sp.GetRequiredService<JobObject>().Assign, line => log.LogInformation("{Line}", line));
+        });
         services.AddSingleton(sp => new DnsManager(new NetshDnsAdapterApi(new CommandRunner()), sp.GetRequiredService<DnscryptResolverHost>(), paths.DataDir));
         services.AddSingleton(sp => CreateSupervisor(sp, paths));
         services.AddSingleton(sp => new PipeServer(sp.GetRequiredService<Supervisor>(), logger: sp.GetRequiredService<ILogger<PipeServer>>()));

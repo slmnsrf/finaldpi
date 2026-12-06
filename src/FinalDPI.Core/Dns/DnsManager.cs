@@ -39,14 +39,16 @@ public sealed class DnsManager
     private readonly string _ownershipPath;
     private readonly string _configPath;
     private readonly TimeSpan _probeTimeout;
+    private readonly TimeSpan _readyTimeout;
 
-    public DnsManager(IDnsAdapterApi api, IResolverHost resolver, string dataDir, TimeSpan? probeTimeout = null)
+    public DnsManager(IDnsAdapterApi api, IResolverHost resolver, string dataDir, TimeSpan? probeTimeout = null, TimeSpan? readyTimeout = null)
     {
         _api = api;
         _resolver = resolver;
         _ownershipPath = Path.Combine(dataDir, "dns-ownership.json");
         _configPath = Path.Combine(dataDir, "dnscrypt", "dnscrypt-proxy.toml");
         _probeTimeout = probeTimeout ?? TimeSpan.FromSeconds(3);
+        _readyTimeout = readyTimeout ?? TimeSpan.FromSeconds(10);
     }
 
     public string ConfigPath => _configPath;
@@ -153,11 +155,23 @@ public sealed class DnsManager
         File.Delete(_ownershipPath);
     }
 
+    /// <summary>
+    /// Polls until the resolver answers on both loopbacks or the ready timeout (default 10 s) passes. A single early query
+    /// is not enough: before the listener binds, Windows rejects UDP at once (port unreachable).
+    /// </summary>
     private async Task<bool> ResolverHealthyAsync(CancellationToken ct)
     {
-        var v4 = await _resolver.AnswersAsync(IPAddress.Loopback, ProbeName, _probeTimeout, ct);
-        var v6 = await _resolver.AnswersAsync(IPAddress.IPv6Loopback, ProbeName, _probeTimeout, ct);
-        return v4 && v6;
+        var deadline = DateTime.UtcNow + _readyTimeout;
+        bool v4 = false, v6 = false;
+        while (true)
+        {
+            if (!_resolver.IsRunning) return false;
+            v4 = v4 || await _resolver.AnswersAsync(IPAddress.Loopback, ProbeName, _probeTimeout, ct);
+            v6 = v6 || await _resolver.AnswersAsync(IPAddress.IPv6Loopback, ProbeName, _probeTimeout, ct);
+            if (v4 && v6) return true;
+            if (DateTime.UtcNow >= deadline) return false;
+            await Task.Delay(TimeSpan.FromMilliseconds(250), ct);
+        }
     }
 
     // IPv4 is decisive: adapters without IPv6 cannot carry the ::1 setting.
