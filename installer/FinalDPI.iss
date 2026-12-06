@@ -50,8 +50,8 @@ en.Desc=Unblocks Discord and Roblox.
 [Files]
 Source: "{#StageDir}\*"; DestDir: "{app}"; Excludes: "*.sys"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; The WinDivert driver stays loaded after our engine exits (field finding). PrepareToInstall unloads our own copy;
-; if it is still locked, replace it at the next restart instead of asking.
-Source: "{#StageDir}\*.sys"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs restartreplace uninsrestartdelete
+; the same driver version is skipped silently (no ignoreversion); a newer one that is still locked is replaced at the next restart.
+Source: "{#StageDir}\*.sys"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs restartreplace uninsrestartdelete
 
 [Dirs]
 Name: "{commonappdata}\FinalDPI"; Flags: uninsneveruninstall
