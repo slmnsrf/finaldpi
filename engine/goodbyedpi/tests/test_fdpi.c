@@ -8,6 +8,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../fdpi_lists.h"
+#include "../fdpi_autoadd.h"
+#include "../fdpi_packet.h"
 
 static int failures = 0;
 static int checks = 0;
@@ -503,6 +505,442 @@ static void test_reload_large(void) {
     printf("  large: %.2f us per lookup (8 labels, miss)\n", (t1 - t0) * 1000.0 / 200000.0);
 }
 
+/* ---------- Task 5: auto-add state machine ---------- */
+
+static int g_emitted = 0;
+static char g_emitted_host[260];
+
+static void capture_emit(const char *host) {
+    g_emitted++;
+    strncpy(g_emitted_host, host, sizeof(g_emitted_host) - 1);
+    g_emitted_host[sizeof(g_emitted_host) - 1] = '\0';
+}
+
+static void autoadd_fresh(void) {
+    fdpi_autoadd_reset();
+    g_emitted = 0;
+    g_emitted_host[0] = '\0';
+}
+
+#define S(x) ((uint64_t)(x) * 1000u)
+
+/* One flow: request at t, then RST without server data. */
+static void rst_flow(uint64_t key, const char *host, uint64_t t) {
+    fdpi_autoadd_on_client_hello(key, host, strlen(host), t);
+    fdpi_autoadd_on_inbound(key, 1, 0, t + 50);
+}
+
+static void test_autoadd_three_rsts(void) {
+    autoadd_fresh();
+    rst_flow(1, "blocked.example", S(0));
+    rst_flow(2, "blocked.example", S(10));
+    CHECK(g_emitted == 0);
+    rst_flow(3, "blocked.example", S(20));
+    CHECK(g_emitted == 1);
+    CHECK(strcmp(g_emitted_host, "blocked.example") == 0);
+    rst_flow(4, "blocked.example", S(30));        /* once per host */
+    CHECK(g_emitted == 1);
+}
+
+static void test_autoadd_resets_on_success(void) {
+    autoadd_fresh();
+    rst_flow(1, "flaky.example", S(0));
+    rst_flow(2, "flaky.example", S(5));
+    fdpi_autoadd_on_client_hello(3, "flaky.example", 13, S(6));
+    fdpi_autoadd_on_inbound(3, 0, 1, S(6) + 40);   /* server data: success */
+    rst_flow(4, "flaky.example", S(7));
+    CHECK(g_emitted == 0);
+    rst_flow(5, "flaky.example", S(8));
+    CHECK(g_emitted == 0);                        /* count restarted after the success */
+    rst_flow(6, "flaky.example", S(9));
+    CHECK(g_emitted == 1);
+}
+
+static void test_autoadd_window(void) {
+    autoadd_fresh();
+    rst_flow(1, "slow.example", S(0));
+    rst_flow(2, "slow.example", S(10));
+    rst_flow(3, "slow.example", S(10 + 61));      /* 61 s after the 2nd */
+    CHECK(g_emitted == 0);
+}
+
+/* A11 gap rule: the limit is between consecutive failures, not over all three. */
+static void test_autoadd_gap_rule(void) {
+    autoadd_fresh();
+    rst_flow(1, "gap.example", S(0));
+    rst_flow(2, "gap.example", S(50));
+    rst_flow(3, "gap.example", S(100));
+    CHECK(g_emitted == 1);
+
+    autoadd_fresh();
+    fdpi_autoadd_on_client_hello(1, "gap2.example", 12, S(0));
+    fdpi_autoadd_on_inbound(1, 1, 0, S(0));
+    fdpi_autoadd_on_client_hello(2, "gap2.example", 12, S(61));
+    fdpi_autoadd_on_inbound(2, 1, 0, S(61));
+    fdpi_autoadd_on_client_hello(3, "gap2.example", 12, S(122));
+    fdpi_autoadd_on_inbound(3, 1, 0, S(122));
+    CHECK(g_emitted == 0);                        /* 0/61/122: every gap > 60 s */
+
+    autoadd_fresh();
+    fdpi_autoadd_on_client_hello(1, "gap3.example", 12, S(0));
+    fdpi_autoadd_on_inbound(1, 1, 0, S(0));
+    fdpi_autoadd_on_client_hello(2, "gap3.example", 12, S(60));
+    fdpi_autoadd_on_inbound(2, 1, 0, S(60));      /* exactly 60 s: still in a row */
+    fdpi_autoadd_on_client_hello(3, "gap3.example", 12, S(120));
+    fdpi_autoadd_on_inbound(3, 1, 0, S(120));
+    CHECK(g_emitted == 1);
+}
+
+static void test_autoadd_retransmits(void) {
+    autoadd_fresh();
+    /* One flow, 3+ retransmits and no reply: one failure only. */
+    fdpi_autoadd_on_client_hello(1, "silent.example", 14, S(0));
+    fdpi_autoadd_on_retransmit(1, S(1));
+    fdpi_autoadd_on_retransmit(1, S(3));
+    fdpi_autoadd_on_retransmit(1, S(7));
+    fdpi_autoadd_on_retransmit(1, S(15));
+    fdpi_autoadd_on_client_hello(1, "silent.example", 14, S(16));  /* seen again = retransmit */
+    fdpi_autoadd_on_inbound(1, 1, 0, S(17));      /* late RST on the same flow */
+    CHECK(g_emitted == 0);
+    /* Two more silent flows: three failures in a row. */
+    fdpi_autoadd_on_client_hello(2, "silent.example", 14, S(20));
+    fdpi_autoadd_on_client_hello(2, "silent.example", 14, S(21));
+    fdpi_autoadd_on_client_hello(2, "silent.example", 14, S(23));
+    CHECK(g_emitted == 0);                        /* 2 retransmits are not enough */
+    fdpi_autoadd_on_client_hello(2, "silent.example", 14, S(27));
+    CHECK(g_emitted == 0);                        /* 2 failures so far */
+    fdpi_autoadd_on_client_hello(3, "silent.example", 14, S(30));
+    fdpi_autoadd_on_retransmit(3, S(31));
+    fdpi_autoadd_on_retransmit(3, S(33));
+    fdpi_autoadd_on_retransmit(3, S(37));
+    CHECK(g_emitted == 1);
+}
+
+static void test_autoadd_ignores_listed(void) {
+    CHECK(load_gen(80, "listed.example\n", "never.example\n", NULL, NULL, NULL) == 1);
+    autoadd_fresh();
+    for (uint64_t k = 1; k <= 3; k++) {
+        rst_flow(k, "listed.example", S(k));
+        rst_flow(10 + k, "cdn.listed.example", S(k));
+        rst_flow(20 + k, "never.example", S(k));
+        rst_flow(30 + k, "x.never.example", S(k));
+    }
+    CHECK(g_emitted == 0);
+}
+
+static void test_autoadd_ignores_bad_hosts(void) {
+    autoadd_fresh();
+    for (uint64_t k = 1; k <= 3; k++) {
+        rst_flow(k, "localhost", S(k));
+        rst_flow(10 + k, "bad host.example", S(k));
+        rst_flow(20 + k, "", S(k));
+    }
+    CHECK(g_emitted == 0);
+}
+
+static void test_autoadd_rst_after_data_is_not_failure(void) {
+    autoadd_fresh();
+    for (uint64_t k = 1; k <= 3; k++) {
+        fdpi_autoadd_on_client_hello(k, "fine.example", 12, S(k));
+        fdpi_autoadd_on_inbound(k, 0, 1, S(k) + 30);
+        fdpi_autoadd_on_inbound(k, 1, 0, S(k) + 900);
+    }
+    /* Unknown flows are ignored. */
+    fdpi_autoadd_on_inbound(999, 1, 0, S(5));
+    fdpi_autoadd_on_retransmit(998, S(5));
+    CHECK(g_emitted == 0);
+}
+
+static void test_autoadd_case_and_dot(void) {
+    autoadd_fresh();
+    rst_flow(1, "Blocked.Example.", S(0));
+    rst_flow(2, "blocked.example", S(1));
+    rst_flow(3, "BLOCKED.EXAMPLE", S(2));
+    CHECK(g_emitted == 1);
+    CHECK(strcmp(g_emitted_host, "blocked.example") == 0);
+}
+
+static void test_autoadd_flow_table_bounded(void) {
+    autoadd_fresh();
+    /* Far more flows than the table holds; the newest three still count. */
+    for (uint64_t k = 1; k <= 3 * FDPI_AUTOADD_FLOWS; k++)
+        fdpi_autoadd_on_client_hello(k, "busy.example", 12, S(1));
+    rst_flow(100001, "many.example", S(2));
+    rst_flow(100002, "many.example", S(3));
+    rst_flow(100003, "many.example", S(4));
+    CHECK(g_emitted == 1);
+    CHECK(strcmp(g_emitted_host, "many.example") == 0);
+}
+
+/* ---------- Task 5 / A4: packet path with captured-style packets ---------- */
+
+static size_t build_client_hello(uint8_t *b, const char *sni) {
+    size_t n = 0, ext_start, hs_start, rec_start, sni_len = strlen(sni);
+    rec_start = n;
+    b[n++] = 0x16; b[n++] = 0x03; b[n++] = 0x01; b[n++] = 0; b[n++] = 0;  /* record */
+    hs_start = n;
+    b[n++] = 0x01; b[n++] = 0; b[n++] = 0; b[n++] = 0;                     /* ClientHello */
+    b[n++] = 0x03; b[n++] = 0x03;                                          /* version */
+    for (int i = 0; i < 32; i++) b[n++] = (uint8_t)(0xA0 + i);             /* random */
+    b[n++] = 32;                                                           /* session id */
+    for (int i = 0; i < 32; i++) b[n++] = (uint8_t)i;
+    b[n++] = 0; b[n++] = 4; b[n++] = 0x13; b[n++] = 0x01; b[n++] = 0x13; b[n++] = 0x02;
+    b[n++] = 1; b[n++] = 0;                                                /* compression */
+    b[n++] = 0; b[n++] = 0;                                                /* ext length */
+    ext_start = n;
+    /* supported_groups first, so the parser has to walk */
+    b[n++] = 0x00; b[n++] = 0x0a; b[n++] = 0; b[n++] = 4; b[n++] = 0; b[n++] = 2; b[n++] = 0x00; b[n++] = 0x1d;
+    /* server_name */
+    b[n++] = 0x00; b[n++] = 0x00;
+    b[n++] = (uint8_t)((sni_len + 5) >> 8); b[n++] = (uint8_t)(sni_len + 5);
+    b[n++] = (uint8_t)((sni_len + 3) >> 8); b[n++] = (uint8_t)(sni_len + 3);
+    b[n++] = 0;
+    b[n++] = (uint8_t)(sni_len >> 8); b[n++] = (uint8_t)sni_len;
+    memcpy(b + n, sni, sni_len); n += sni_len;
+    /* trailing ALPN-ish extension */
+    b[n++] = 0x00; b[n++] = 0x10; b[n++] = 0; b[n++] = 5; b[n++] = 0; b[n++] = 3; b[n++] = 2; b[n++] = 'h'; b[n++] = '2';
+    b[ext_start - 2] = (uint8_t)((n - ext_start) >> 8); b[ext_start - 1] = (uint8_t)(n - ext_start);
+    size_t hs_len = n - hs_start - 4;
+    b[hs_start + 1] = (uint8_t)(hs_len >> 16); b[hs_start + 2] = (uint8_t)(hs_len >> 8); b[hs_start + 3] = (uint8_t)hs_len;
+    size_t rec_len = n - rec_start - 5;
+    b[rec_start + 3] = (uint8_t)(rec_len >> 8); b[rec_start + 4] = (uint8_t)rec_len;
+    return n;
+}
+
+static size_t put_tcp(uint8_t *b, uint16_t sport, uint16_t dport, uint8_t flags,
+                      const uint8_t *payload, size_t plen) {
+    memset(b, 0, 20);
+    b[0] = (uint8_t)(sport >> 8); b[1] = (uint8_t)sport;
+    b[2] = (uint8_t)(dport >> 8); b[3] = (uint8_t)dport;
+    b[4] = 0x11; b[5] = 0x22; b[6] = 0x33; b[7] = 0x44;   /* seq */
+    b[12] = 5 << 4;
+    b[13] = flags;
+    b[14] = 0xFA; b[15] = 0xF0;                           /* window */
+    if (plen) memcpy(b + 20, payload, plen);
+    return 20 + plen;
+}
+
+static size_t build_v4(uint8_t *b, uint32_t src, uint32_t dst, uint16_t sport, uint16_t dport,
+                       uint8_t flags, const uint8_t *payload, size_t plen) {
+    size_t total = 20 + 20 + plen;
+    memset(b, 0, 20);
+    b[0] = 0x45;
+    b[2] = (uint8_t)(total >> 8); b[3] = (uint8_t)total;
+    b[4] = 0x12; b[5] = 0x34; b[6] = 0x40; b[8] = 128; b[9] = 6;
+    memcpy(b + 12, &src, 4);
+    memcpy(b + 16, &dst, 4);
+    put_tcp(b + 20, sport, dport, flags, payload, plen);
+    return total;
+}
+
+static size_t build_v6(uint8_t *b, const char *src, const char *dst, uint16_t sport, uint16_t dport,
+                       uint8_t flags, const uint8_t *payload, size_t plen) {
+    uint32_t s[4], d[4];
+    size_t tl = 20 + plen;
+    v6(src, s); v6(dst, d);
+    memset(b, 0, 40);
+    b[0] = 0x60;
+    b[4] = (uint8_t)(tl >> 8); b[5] = (uint8_t)tl;
+    b[6] = 6; b[7] = 64;
+    memcpy(b + 8, s, 16);
+    memcpy(b + 24, d, 16);
+    put_tcp(b + 40, sport, dport, flags, payload, plen);
+    return 40 + tl;
+}
+
+#define LOCAL4 v4(192, 168, 1, 20)
+
+static void test_packet_parse(void) {
+    uint8_t ch[600], pkt[1600];
+    struct fdpi_pkt pk;
+    size_t chn = build_client_hello(ch, "Discord.com"), n;
+    const char *h; size_t hl;
+
+    n = build_v4(pkt, LOCAL4, v4(162, 159, 130, 1), 50000, 443, FDPI_TCP_ACK, ch, chn);
+    CHECK(fdpi_parse_packet(pkt, n, &pk) == 1);
+    CHECK(pk.v6 == 0 && pk.sport == 50000 && pk.dport == 443);
+    CHECK(pk.dst[0] == v4(162, 159, 130, 1) && pk.payload_len == chn);
+    CHECK(fdpi_tls_sni(pk.payload, pk.payload_len, &h, &hl) == 1);
+    CHECK(hl == 11 && memcmp(h, "Discord.com", 11) == 0);
+    /* SNI not in this segment */
+    CHECK(fdpi_tls_sni(pk.payload, 60, &h, &hl) == 0);
+    /* 2-byte first fragment (window-size mode) */
+    CHECK(fdpi_tls_sni(pk.payload, 2, &h, &hl) == 0);
+    /* truncated IP packet */
+    CHECK(fdpi_parse_packet(pkt, 30, &pk) == 0);
+
+    n = build_v6(pkt, "2a02::20", "2606:4700::6810:1", 50001, 443, FDPI_TCP_ACK, ch, chn);
+    CHECK(fdpi_parse_packet(pkt, n, &pk) == 1);
+    CHECK(pk.v6 == 1 && pk.sport == 50001 && pk.payload_len == chn);
+    uint32_t d6[4]; v6("2606:4700::6810:1", d6);
+    CHECK(memcmp(pk.dst, d6, 16) == 0);
+
+    const char *req = "GET /x HTTP/1.1\r\nhost: Example.COM:8080\r\nUser-Agent: t\r\n\r\n";
+    CHECK(fdpi_http_host((const uint8_t *)req, strlen(req), &h, &hl) == 1);
+    CHECK(hl == 11 && memcmp(h, "Example.COM", 11) == 0);
+    const char *noh = "GET / HTTP/1.1\r\nUser-Agent: t\r\n\r\n";
+    CHECK(fdpi_http_host((const uint8_t *)noh, strlen(noh), &h, &hl) == 0);
+    const char *resp = "HTTP/1.1 200 OK\r\nHost: a.com\r\n\r\n";
+    CHECK(fdpi_http_host((const uint8_t *)resp, strlen(resp), &h, &hl) == 0);
+}
+
+/* A4: an unlisted connection is never touched; listed ones are; whitelist and
+ * soft-exclude hold even when upstream could not read the SNI. These are the
+ * calls goodbyedpi.c makes before every packet-modifying path. */
+static void test_gate_packet_path(void) {
+    uint8_t ch[600], pkt[1600], rst[64];
+    size_t chn, n, rn;
+    CHECK(load_gen(81, "discord.com\n", "status.discord.com\n", "162.159.128.0/19\n2606:4700::/32\n",
+                   NULL, "162.159.135.233\n2606:4700::6810:99\n") == 1);
+    fdpi_set_mode(1, 0);
+    fdpi_flows_reset();
+
+    /* Unlisted host to an unlisted IP: SKIP, inbound RST of that flow untouched. */
+    chn = build_client_hello(ch, "example.org");
+    n = build_v4(pkt, LOCAL4, v4(93, 184, 216, 34), 50010, 443, FDPI_TCP_ACK, ch, chn);
+    CHECK(fdpi_gate_outbound(pkt, n, "example.org", 11) == FDPI_SKIP);
+    CHECK(fdpi_gate_outbound(pkt, n, NULL, 0) == FDPI_SKIP);
+    rn = build_v4(rst, v4(93, 184, 216, 34), LOCAL4, 443, 50010, FDPI_TCP_RST | FDPI_TCP_ACK, NULL, 0);
+    CHECK(fdpi_gate_inbound(rst, rn) == 0);
+
+    /* Listed host: TOUCH, and its flow's inbound RST may be dropped. */
+    chn = build_client_hello(ch, "gateway.discord.com");
+    n = build_v4(pkt, LOCAL4, v4(93, 184, 216, 35), 50011, 443, FDPI_TCP_ACK, ch, chn);
+    CHECK(fdpi_gate_outbound(pkt, n, "gateway.discord.com", 19) == FDPI_TOUCH);
+    rn = build_v4(rst, v4(93, 184, 216, 35), LOCAL4, 443, 50011, FDPI_TCP_RST | FDPI_TCP_ACK, NULL, 0);
+    CHECK(fdpi_gate_inbound(rst, rn) == 1);
+    /* Same remote, different local port: a different flow. */
+    rn = build_v4(rst, v4(93, 184, 216, 35), LOCAL4, 443, 50012, FDPI_TCP_RST | FDPI_TCP_ACK, NULL, 0);
+    CHECK(fdpi_gate_inbound(rst, rn) == 0);
+
+    /* Whitelisted host on a listed IP: SKIP. Upstream's SNI parser only accepts
+     * lowercase, so with "STATUS.discord.com" it passes host=NULL: the gate must
+     * read the SNI itself and still skip. */
+    chn = build_client_hello(ch, "STATUS.discord.com");
+    n = build_v4(pkt, LOCAL4, v4(162, 159, 130, 1), 50013, 443, FDPI_TCP_ACK, ch, chn);
+    CHECK(fdpi_gate_outbound(pkt, n, NULL, 0) == FDPI_SKIP);
+    CHECK(fdpi_gate_outbound(pkt, n, "status.discord.com", 18) == FDPI_SKIP);
+
+    /* No readable SNI (2-byte first fragment): listed IP -> TOUCH, soft-excluded -> SKIP. */
+    n = build_v4(pkt, LOCAL4, v4(162, 159, 130, 1), 50014, 443, FDPI_TCP_ACK, (const uint8_t *)"\x16\x03", 2);
+    CHECK(fdpi_gate_outbound(pkt, n, NULL, 0) == FDPI_TOUCH);
+    n = build_v4(pkt, LOCAL4, v4(162, 159, 135, 233), 50015, 443, FDPI_TCP_ACK, (const uint8_t *)"\x16\x03", 2);
+    CHECK(fdpi_gate_outbound(pkt, n, NULL, 0) == FDPI_SKIP);
+
+    /* Inbound SYN-ACK (window-size trick): IP-only decision. */
+    rn = build_v4(rst, v4(162, 159, 130, 1), LOCAL4, 443, 50016, FDPI_TCP_SYN | FDPI_TCP_ACK, NULL, 0);
+    CHECK(fdpi_gate_inbound(rst, rn) == 1);
+    rn = build_v4(rst, v4(162, 159, 135, 233), LOCAL4, 443, 50017, FDPI_TCP_SYN | FDPI_TCP_ACK, NULL, 0);
+    CHECK(fdpi_gate_inbound(rst, rn) == 0);
+    rn = build_v4(rst, v4(93, 184, 216, 34), LOCAL4, 443, 50018, FDPI_TCP_SYN | FDPI_TCP_ACK, NULL, 0);
+    CHECK(fdpi_gate_inbound(rst, rn) == 0);
+
+    /* IPv6 */
+    chn = build_client_hello(ch, "example.org");
+    n = build_v6(pkt, "2a02::20", "2a00:1450::1", 50020, 443, FDPI_TCP_ACK, ch, chn);
+    CHECK(fdpi_gate_outbound(pkt, n, "example.org", 11) == FDPI_SKIP);
+    n = build_v6(pkt, "2a02::20", "2606:4700::1", 50021, 443, FDPI_TCP_ACK, (const uint8_t *)"\x16\x03", 2);
+    CHECK(fdpi_gate_outbound(pkt, n, NULL, 0) == FDPI_TOUCH);
+    n = build_v6(pkt, "2a02::20", "2606:4700::6810:99", 50022, 443, FDPI_TCP_ACK, (const uint8_t *)"\x16\x03", 2);
+    CHECK(fdpi_gate_outbound(pkt, n, NULL, 0) == FDPI_SKIP);
+    chn = build_client_hello(ch, "Status.Discord.com");
+    n = build_v6(pkt, "2a02::20", "2606:4700::1", 50023, 443, FDPI_TCP_ACK, ch, chn);
+    CHECK(fdpi_gate_outbound(pkt, n, NULL, 0) == FDPI_SKIP);
+
+    /* HTTP: Host header decides. */
+    const char *req = "GET / HTTP/1.1\r\nHost: discord.com\r\n\r\n";
+    n = build_v4(pkt, LOCAL4, v4(93, 184, 216, 36), 50030, 80, FDPI_TCP_ACK, (const uint8_t *)req, strlen(req));
+    CHECK(fdpi_gate_outbound(pkt, n, "discord.com", 11) == FDPI_TOUCH);
+    const char *req2 = "GET / HTTP/1.1\r\nHost: example.org\r\n\r\n";
+    n = build_v4(pkt, LOCAL4, v4(93, 184, 216, 36), 50031, 80, FDPI_TCP_ACK, (const uint8_t *)req2, strlen(req2));
+    CHECK(fdpi_gate_outbound(pkt, n, "example.org", 11) == FDPI_SKIP);
+
+    /* Garbage is never touched. */
+    CHECK(fdpi_gate_outbound("\x45\x00", 2, NULL, 0) == FDPI_SKIP);
+    CHECK(fdpi_gate_inbound("\x45\x00", 2) == 0);
+    fdpi_set_mode(0, 0);
+}
+
+/* A11: auto-add through the packet observer, as the engine sees it. */
+static void test_observe_packets(void) {
+    uint8_t ch[600], pkt[1600], in[128];
+    size_t chn, n, rn;
+    CHECK(load_gen(82, "discord.com\n", "never.example\n", NULL, NULL, "203.0.113.7\n") == 1);
+    fdpi_set_mode(1, 1);
+    autoadd_fresh();
+
+    chn = build_client_hello(ch, "blocked.example");
+    for (uint16_t k = 0; k < 3; k++) {
+        n = build_v4(pkt, LOCAL4, v4(198, 51, 100, 10), (uint16_t)(51000 + k), 443, FDPI_TCP_ACK, ch, chn);
+        fdpi_observe_packet(pkt, n, 1, S(k * 10));
+        fdpi_observe_packet(pkt, n, 1, S(k * 10) + 300);   /* one retransmit, not enough */
+        rn = build_v4(in, v4(198, 51, 100, 10), LOCAL4, 443, (uint16_t)(51000 + k),
+                      FDPI_TCP_RST | FDPI_TCP_ACK, NULL, 0);
+        fdpi_observe_packet(in, rn, 0, S(k * 10) + 400);
+    }
+    CHECK(g_emitted == 1);
+    CHECK(strcmp(g_emitted_host, "blocked.example") == 0);
+
+    /* ServerHello on the flow = success. */
+    autoadd_fresh();
+    chn = build_client_hello(ch, "works.example");
+    const uint8_t sh[8] = { 0x16, 0x03, 0x03, 0x00, 0x7a, 0x02, 0x00, 0x00 };
+    for (uint16_t k = 0; k < 3; k++) {
+        n = build_v4(pkt, LOCAL4, v4(198, 51, 100, 11), (uint16_t)(52000 + k), 443, FDPI_TCP_ACK, ch, chn);
+        fdpi_observe_packet(pkt, n, 1, S(k));
+        rn = build_v4(in, v4(198, 51, 100, 11), LOCAL4, 443, (uint16_t)(52000 + k), FDPI_TCP_ACK, sh, sizeof(sh));
+        fdpi_observe_packet(in, rn, 0, S(k) + 30);
+        rn = build_v4(in, v4(198, 51, 100, 11), LOCAL4, 443, (uint16_t)(52000 + k),
+                      FDPI_TCP_RST | FDPI_TCP_ACK, NULL, 0);
+        fdpi_observe_packet(in, rn, 0, S(k) + 60);
+    }
+    CHECK(g_emitted == 0);
+
+    /* Listed, whitelisted, soft/IP-excluded and private destinations never count. */
+    autoadd_fresh();
+    const char *hosts[] = { "cdn.discord.com", "never.example", "ok.example", "lan.example" };
+    uint32_t dsts[] = { v4(198, 51, 100, 12), v4(198, 51, 100, 12), v4(203, 0, 113, 7), v4(192, 168, 1, 1) };
+    for (int i = 0; i < 4; i++) {
+        chn = build_client_hello(ch, hosts[i]);
+        for (uint16_t k = 0; k < 3; k++) {
+            uint16_t port = (uint16_t)(53000 + i * 10 + k);
+            n = build_v4(pkt, LOCAL4, dsts[i], port, 443, FDPI_TCP_ACK, ch, chn);
+            fdpi_observe_packet(pkt, n, 1, S(k));
+            rn = build_v4(in, dsts[i], LOCAL4, 443, port, FDPI_TCP_RST | FDPI_TCP_ACK, NULL, 0);
+            fdpi_observe_packet(in, rn, 0, S(k) + 50);
+        }
+    }
+    CHECK(g_emitted == 0);
+
+    /* HTTP request with RST, IPv6. */
+    autoadd_fresh();
+    const char *req = "GET / HTTP/1.1\r\nHost: blocked6.example\r\n\r\n";
+    for (uint16_t k = 0; k < 3; k++) {
+        n = build_v6(pkt, "2a02::20", "2001:db8::80", (uint16_t)(54000 + k), 80, FDPI_TCP_ACK,
+                     (const uint8_t *)req, strlen(req));
+        fdpi_observe_packet(pkt, n, 1, S(k));
+        rn = build_v6(in, "2001:db8::80", "2a02::20", 80, (uint16_t)(54000 + k),
+                      FDPI_TCP_RST | FDPI_TCP_ACK, NULL, 0);
+        fdpi_observe_packet(in, rn, 0, S(k) + 50);
+    }
+    CHECK(g_emitted == 1);
+    CHECK(strcmp(g_emitted_host, "blocked6.example") == 0);
+
+    /* Auto-add off: nothing is tracked. */
+    autoadd_fresh();
+    fdpi_set_mode(1, 0);
+    chn = build_client_hello(ch, "off.example");
+    for (uint16_t k = 0; k < 3; k++) {
+        n = build_v4(pkt, LOCAL4, v4(198, 51, 100, 13), (uint16_t)(55000 + k), 443, FDPI_TCP_ACK, ch, chn);
+        fdpi_observe_packet(pkt, n, 1, S(k));
+        rn = build_v4(in, v4(198, 51, 100, 13), LOCAL4, 443, (uint16_t)(55000 + k),
+                      FDPI_TCP_RST | FDPI_TCP_ACK, NULL, 0);
+        fdpi_observe_packet(in, rn, 0, S(k) + 50);
+    }
+    CHECK(g_emitted == 0);
+    fdpi_set_mode(0, 0);
+}
+
 /* ---------- runner ---------- */
 
 static void setup_root(void) {
@@ -548,6 +986,21 @@ int main(void) {
     RUN(test_watcher_picks_up_edit);
     RUN(test_rapid_same_length_manifest);
     RUN(test_reload_large);
+
+    fdpi_autoadd_set_emitter(capture_emit);
+    RUN(test_autoadd_three_rsts);
+    RUN(test_autoadd_resets_on_success);
+    RUN(test_autoadd_window);
+    RUN(test_autoadd_gap_rule);
+    RUN(test_autoadd_retransmits);
+    RUN(test_autoadd_ignores_listed);
+    RUN(test_autoadd_ignores_bad_hosts);
+    RUN(test_autoadd_rst_after_data_is_not_failure);
+    RUN(test_autoadd_case_and_dot);
+    RUN(test_autoadd_flow_table_bounded);
+    RUN(test_packet_parse);
+    RUN(test_gate_packet_path);
+    RUN(test_observe_packets);
 
     fdpi_lists_reset();
     cleanup_root();

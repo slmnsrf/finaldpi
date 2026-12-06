@@ -13,10 +13,10 @@ CFLAGS = -std=c99 -pipe -O2 -D_FORTIFY_SOURCE=2 -fstack-protector \
          -Wfloat-equal -Wcast-align -Wsign-conversion
 LIBS = -lpsapi -l:libssp.a
 
-MODULES = ../fdpi_lists.c
+MODULES = ../fdpi_lists.c ../fdpi_autoadd.c ../fdpi_packet.c
 HEADERS = $(wildcard ../fdpi_*.h)
 
-.PHONY: all clean test
+.PHONY: all clean test filtercheck
 
 all: test_fdpi.exe
 
@@ -26,5 +26,14 @@ test_fdpi.exe: test_fdpi.c $(MODULES) $(HEADERS)
 test: test_fdpi.exe
 	./test_fdpi.exe
 
+# Opt-in: compiles/evaluates the fdpi WinDivert filter strings with WinDivert.dll's
+# user-mode helpers (no driver, no handle, no admin). Needs engine/windivert.
+WINDIVERT = ../../windivert
+filtercheck.exe: filtercheck.c $(HEADERS)
+	$(CC) $(CFLAGS) -isystem $(WINDIVERT)/include filtercheck.c -o $@
+
+filtercheck: filtercheck.exe
+	./filtercheck.exe
+
 clean:
-	-rm -f test_fdpi.exe
+	-rm -f test_fdpi.exe filtercheck.exe

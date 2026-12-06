@@ -5,4 +5,3 @@ goodbyedpi.exe
 bin/
 tests/*.o
 tests/*.exe
-tests/tmp/

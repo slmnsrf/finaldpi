@@ -20,6 +20,7 @@
 #include "ttltrack.h"
 #include "blackwhitelist.h"
 #include "fakepackets.h"
+#include "fdpi_glue.h" /* FinalDPI */
 
 // My mingw installation does not load inet_pton definition for some reason
 WINSOCK_API_LINKAGE INT WSAAPI inet_pton(INT Family, LPCSTR pStringBuf, PVOID pAddr);
@@ -193,6 +194,7 @@ static struct option long_options[] = {
     {"fake-gen",    required_argument, 0,  'j' },
     {"fake-resend", required_argument, 0,  't' },
     {"debug-exit",  optional_argument, 0,  'x' },
+    FDPI_LONG_OPTIONS /* FinalDPI */
     {0,             0,                 0,   0  }
 };
 
@@ -971,6 +973,12 @@ int main(int argc, char *argv[]) {
             case 'x': // --debug-exit
                 debug_exit = true;
                 break;
+            case FDPI_OPT_MANIFEST: // FinalDPI
+            case FDPI_OPT_AUTOADD:
+            case FDPI_OPT_OBSERVE:
+            case FDPI_OPT_SELFTEST:
+                fdpi_handle_option(opt, optarg);
+                break;
             default:
                 puts("Usage: goodbyedpi.exe [OPTION...]\n"
                 " -p          block passive DPI\n"
@@ -1047,9 +1055,14 @@ int main(int argc, char *argv[]) {
                 " -9          -f 2 -e 2 --wrong-seq --wrong-chksum --reverse-frag --max-payload -q (this is the default)\n\n"
                 "Note: combination of --wrong-seq and --wrong-chksum generates two different fake packets.\n"
                 );
+                fdpi_print_usage(); /* FinalDPI */
                 exit(ERROR_DEFAULT);
         }
     }
+
+    /* FinalDPI: validate --fdpi-* combinations, load lists, imply blacklist mode */
+    fdpi_after_options(&do_blacklist, do_allow_no_sni, do_block_quic,
+                       do_dnsv4_redirect || do_dnsv6_redirect);
 
     if (!http_fragment_size)
         http_fragment_size = 2;
@@ -1130,6 +1143,9 @@ int main(int argc, char *argv[]) {
     if (max_payload_size)
         add_maxpayloadsize_str(max_payload_size);
     finalize_filter_strings();
+    if (fdpi_observe_only()) /* FinalDPI: sniff-only engine, modifies nothing */
+        return fdpi_observe_run();
+    fdpi_extend_filter(&filter_string); /* FinalDPI: auto-add needs inbound RST/replies */
     puts("\nOpening filter");
     filter_num = 0;
 
@@ -1137,9 +1153,10 @@ int main(int argc, char *argv[]) {
         /* IPv4 only filter for inbound RST packets with ID [0x0; 0xF] */
         filters[filter_num] = init(
             filter_passive_string,
-            WINDIVERT_FLAG_DROP);
+            fdpi_passive_flags(WINDIVERT_FLAG_DROP)); /* FinalDPI */
         if (filters[filter_num] == NULL)
             die();
+        fdpi_start_passive_gate(filters[filter_num]); /* FinalDPI: drop listed only */
         filter_num++;
     }
 
@@ -1220,6 +1237,7 @@ int main(int argc, char *argv[]) {
             }
 
             debug("packet_type: %d, packet_v4: %d, packet_v6: %d\n", packet_type, packet_v4, packet_v6);
+            fdpi_on_packet(packet, packetLen, addr.Outbound); /* FinalDPI: auto-add, read-only */
 
             if (packet_type == ipv4_tcp_data || packet_type == ipv6_tcp_data) {
                 //printf("Got parsed packet, len=%d!\n", packet_dataLen);
@@ -1230,7 +1248,8 @@ int main(int argc, char *argv[]) {
                     /* If INBOUND packet with DATA (tcp.Ack) */
 
                     /* Drop packets from filter with HTTP 30x Redirect */
-                    if (do_passivedpi && is_passivedpi_redirect(packet_data, packet_dataLen)) {
+                    if (do_passivedpi && is_passivedpi_redirect(packet_data, packet_dataLen) &&
+                        FDPI_MAY_TOUCH_INBOUND(packet, packetLen)) { /* FinalDPI */
                         if (packet_v4) {
                             //printf("Dropping HTTP Redirect packet!\n");
                             should_reinject = 0;
@@ -1270,9 +1289,10 @@ int main(int argc, char *argv[]) {
                         }
                         if (
                              (do_blacklist && sni_ok &&
-                              blackwhitelist_check_hostname(host_addr, host_len)
+                              FDPI_CHECK_HOST(packet, packetLen, host_addr, host_len) /* FinalDPI */
                              ) ||
-                             (do_blacklist && !sni_ok && do_allow_no_sni) ||
+                             (do_blacklist && !sni_ok &&
+                              (do_allow_no_sni || FDPI_CHECK_NO_HOST(packet, packetLen))) ||
                              (!do_blacklist)
                            )
                         {
@@ -1309,7 +1329,7 @@ int main(int argc, char *argv[]) {
                     if (find_header_and_get_info(packet_data, packet_dataLen,
                         http_host_find, &hdr_name_addr, &hdr_value_addr, &hdr_value_len) &&
                         hdr_value_len > 0 && hdr_value_len <= HOST_MAXLEN &&
-                        (do_blacklist ? blackwhitelist_check_hostname(hdr_value_addr, hdr_value_len) : 1))
+                        (do_blacklist ? FDPI_CHECK_HOST(packet, packetLen, hdr_value_addr, hdr_value_len) : 1)) /* FinalDPI */
                     {
                         host_addr = hdr_value_addr;
                         host_len = hdr_value_len;
@@ -1465,7 +1485,7 @@ int main(int argc, char *argv[]) {
                         }
                     }
 
-                    if (!do_native_frag) {
+                    if (!do_native_frag && FDPI_MAY_TOUCH_INBOUND(packet, packetLen)) { /* FinalDPI */
                         if (do_fragment_http && ppTcpHdr->SrcPort == htons(80)) {
                             change_window_size(ppTcpHdr, http_fragment_size);
                             should_recalc_checksum = 1;

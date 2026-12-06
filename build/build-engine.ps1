@@ -95,7 +95,7 @@ Write-Host "Built $exe"
 
 if ($Test) {
     $tests = Join-Path $src 'tests'
-    if ($Clean) { Push-Location $tests; try { & mingw32-make clean | Out-Null } finally { Pop-Location } }
+    if ($Clean) { Get-ChildItem $tests -Filter '*.exe' -File | Remove-Item -Force }
     Invoke-Make $tests @()
     $result = & (Join-Path $tests 'test_fdpi.exe') 2>&1 | ForEach-Object { "$_" }
     $code = $LASTEXITCODE
