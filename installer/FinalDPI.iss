@@ -80,11 +80,15 @@ var
 function ClaimToken(Param: String): String;
 var
   I: Integer;
+  Seed: String;
 begin
   if Token = '' then
   begin
-    for I := 1 to 40 do
-      Token := Token + Copy('0123456789abcdef', Random(16) + 1, 1);
+    // One-time owner claim (A17): hash of unpredictable per-run values (random temp dir, time, Random).
+    Seed := ExpandConstant('{tmp}') + GetDateTimeString('yyyymmddhhnnsszzz', #0, #0);
+    for I := 1 to 16 do
+      Seed := Seed + IntToStr(Random(2147483647));
+    Token := Copy(GetSHA256OfString(Seed), 1, 40);
   end;
   Result := Token;
 end;
@@ -129,11 +133,6 @@ begin
       if Result <> '' then Result := Result + ', ';
       Result := Result + Names[I];
     end;
-end;
-
-procedure InitializeWizard;
-begin
-  Randomize;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
