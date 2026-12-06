@@ -1,0 +1,27 @@
+{
+  "comment": "DNS answers that count as redirection evidence (ProbeFailures.Poisoned). kind=block_page: an IP observed as a censorship/block-page answer in Turkey. kind=bogon: an address no public site resolves to (unspecified, loopback, RFC 1918, CGNAT, link-local, IPv6 loopback/ULA/link-local); some Turkish ISPs answer blocked names with these (e.g. 127.0.0.1). Values are single IPs or canonical CIDR networks. Researched 2026-12-06.",
+  "sources": [
+    "https://explorer.ooni.org/findings/330022197701 (OONI, Instagram block 2024: 195.175.254.2 returned in DNS on AS9121 Turk Telekom, AS47331 TTNet, AS20978 TT Mobil, AS12735 TurkNet, AS47524 Turksat Kablo, AS201411 GOKNET; 'known to be associated with censorship')",
+    "https://explorer.ooni.org/findings/267640924000 (OONI, Discord block 2024: 195.175.254.2 'used in Türkiye for implementing blocks since at least 2014')",
+    "https://explorer.ooni.org/findings/72755787600 (OONI, Boykotyap block 2025: 195.175.254.2 owned by Turk Telecom, associated with censorship; networks measured AS12735, AS47331, AS47524, AS34984 Superonline, AS9121, AS34296)",
+    "https://ooni.org/post/2023-turkey-throttling-blocking-twitter/ (OONI, Twitter block Feb 2023: Vodafone TR AS15897 returned 127.0.0.1 for twitter.com)"
+  ],
+  "entries": [
+    {
+      "value": "195.175.254.2",
+      "kind": "block_page",
+      "note": "Known Turkish block page. Turk Telekom-owned IP returned in DNS answers for blocked domains (court/BTK orders) on Turk Telekom/TTNet, TT Mobil, TurkNet, Turksat Kablonet, GOKNET; used since at least 2014 (OONI). Whether it serves the BTK notice page itself was not independently confirmed."
+    },
+    { "value": "0.0.0.0/8", "kind": "bogon", "note": "Unspecified / 'this network' (includes 0.0.0.0)." },
+    { "value": "127.0.0.0/8", "kind": "bogon", "note": "Loopback. Also an observed Turkish block answer: Vodafone TR (AS15897) returned 127.0.0.1 for twitter.com in Feb 2023 (OONI)." },
+    { "value": "10.0.0.0/8", "kind": "bogon", "note": "RFC 1918 private." },
+    { "value": "172.16.0.0/12", "kind": "bogon", "note": "RFC 1918 private." },
+    { "value": "192.168.0.0/16", "kind": "bogon", "note": "RFC 1918 private." },
+    { "value": "100.64.0.0/10", "kind": "bogon", "note": "RFC 6598 shared address space (CGNAT)." },
+    { "value": "169.254.0.0/16", "kind": "bogon", "note": "RFC 3927 IPv4 link-local." },
+    { "value": "::/128", "kind": "bogon", "note": "IPv6 unspecified." },
+    { "value": "::1/128", "kind": "bogon", "note": "IPv6 loopback." },
+    { "value": "fc00::/7", "kind": "bogon", "note": "IPv6 unique local (RFC 4193)." },
+    { "value": "fe80::/10", "kind": "bogon", "note": "IPv6 link-local." }
+  ]
+}
