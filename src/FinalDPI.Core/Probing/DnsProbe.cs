@@ -19,7 +19,7 @@ public sealed class DnsProbe : IProbe
     private readonly TimeSpan _timeout;
 
     public DnsProbe(string host, SinkholeSet sinkholes)
-        : this(host, sinkholes, static (h, ct) => Dns.GetHostAddressesAsync(h, ct))
+        : this(host, sinkholes, static (h, ct) => System.Net.Dns.GetHostAddressesAsync(h, ct))
     {
     }
 
