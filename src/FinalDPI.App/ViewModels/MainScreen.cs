@@ -28,6 +28,9 @@ public enum ScreenKind
     RestartRequired,
     ResolverFailed,
     EngineFailed,
+
+    /// <summary>The computer's own DNS setting does not work; offers encrypted DNS.</summary>
+    SystemDnsBroken,
     VoicePrompt,
 }
 
@@ -52,6 +55,9 @@ public enum MainAction
     Retry,
     StartService,
     StopOtherTool,
+
+    /// <summary>"Şifreli DNS'i aç": <c>SetDns(Cloudflare)</c>.</summary>
+    EnableEncryptedDns,
 }
 
 /// <summary>Tray badge (tokens §10): plain mark, circle, triangle, square.</summary>
@@ -204,6 +210,9 @@ public static class ScreenBuilder
                 return new MainScreen(ScreenKind.ResolverFailed, Lamp.Warn, L["Attention.ResolverFailed"], L["Attention.ResolverFailed.Lede"], MainAction.Retry, L["Failed.Retry"], Badge: TrayBadge.Warn);
             case AttentionReason.EngineFailed:
                 return new MainScreen(ScreenKind.EngineFailed, Lamp.Error, L["Attention.EngineFailed"], L["Attention.EngineFailed.Lede"], MainAction.Retry, L["Failed.Retry"], Badge: TrayBadge.Error);
+            case AttentionReason.SystemDnsBroken:
+                return new MainScreen(ScreenKind.SystemDnsBroken, Lamp.Warn, L["Attention.SystemDnsBroken"], L["Attention.SystemDnsBroken.Lede"],
+                    MainAction.EnableEncryptedDns, L["Attention.SystemDnsBroken.Action"], Badge: TrayBadge.Warn);
             default:
                 return new MainScreen(ScreenKind.ServiceUnknown, Lamp.Error, L["Attention.ServiceUnreachable"], L["Attention.ServiceUnreachable.Reconnecting"], ShowNav: false, Badge: TrayBadge.Error);
         }

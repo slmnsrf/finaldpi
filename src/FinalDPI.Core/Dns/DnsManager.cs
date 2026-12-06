@@ -127,6 +127,30 @@ public sealed class DnsManager
         if (Ownership is not null) await RestoreAdaptersAsync(ct);
     }
 
+    /// <summary>
+    /// Cheap boot check: true when an active adapter points only at loopback resolvers (IPv4 decisive) and none of them answers,
+    /// while FinalDPI's resolver is not running. Such a system DNS cannot work, e.g. adapters left on 127.0.0.1 by an
+    /// uninstalled SplitWire DnsCrypt-Proxy. Never changes anything.
+    /// </summary>
+    public async Task<bool> HasDeadLoopbackAsync(CancellationToken ct)
+    {
+        if (_resolver.IsRunning) return false;
+        foreach (var adapter in _api.ReadActive().Where(a => a.IsLoopbackOnly && a.V4.Count > 0))
+        {
+            var answers = false;
+            foreach (var server in adapter.V4)
+            {
+                if (IPAddress.TryParse(server, out var ip) && await _resolver.AnswersAsync(ip, ProbeName, _probeTimeout, ct))
+                {
+                    answers = true;
+                    break;
+                }
+            }
+            if (!answers) return true;
+        }
+        return false;
+    }
+
     /// <summary>Called when the resolver process dies unexpectedly: the user must not be left without DNS.</summary>
     public Task OnResolverExitedAsync(CancellationToken ct) => RestoreAdaptersAsync(ct);
 

@@ -94,8 +94,9 @@ public sealed partial class Supervisor : IPipeHandler, IHostedService, IAsyncDis
             new OtherToolsDetector(deps.Services, _guard, _clock), deps.Services, _guard, deps.Dns, deps.DnsAdapters, deps.Paths.DataDir, _clock, _log);
         _dnsStep = new ServiceDnsStep(deps.Dns, () => _settings.DnsCustom);
         _catalog = deps.Candidates.ToDictionary(c => c.Id, StringComparer.Ordinal);
-        _runner = new TestRunner(deps.Engines, BuildSuite, _guard, _marks, deps.Candidates, _dnsStep, _clock, deps.RunnerOptions);
-        _health = new HealthMonitor(deps.Probes.Health, () => BuildSuite(TestMode.Quick));
+        var ip = deps.Probes.IpReachabilityCheck();
+        _runner = new TestRunner(deps.Engines, BuildSuite, _guard, _marks, deps.Candidates, _dnsStep, _clock, deps.RunnerOptions, ip);
+        _health = new HealthMonitor(deps.Probes.Health, () => BuildSuite(TestMode.Quick), ip);
         _autoAdd = new AutoAddWatcher(FlushAutoAddedAsync, _clock, deps.AutoAddWindow);
         _autoAdd.FlushFailed += ex => _log.LogError(ex, "Auto-add flush failed");
         _restarts = new RestartPolicy(_clock);
@@ -261,6 +262,7 @@ public sealed partial class Supervisor : IPipeHandler, IHostedService, IAsyncDis
         }
 
         await RestoreDnsAtBootAsync().ConfigureAwait(false);
+        await CheckSystemDnsAtBootAsync().ConfigureAwait(false);
         await ApplyListsAsync(revision: null).ConfigureAwait(false);
         await ReconcileEngineAsync().ConfigureAwait(false);
         Publish();

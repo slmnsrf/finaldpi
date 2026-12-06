@@ -712,6 +712,180 @@ public sealed class SupervisorTests
         Assert.Null(sup.Status.LastTest);
     }
 
+    // ------------------------------------------------------------------ broken system DNS (dead 127.0.0.1)
+
+    /// <summary>The field case: the adapter points at 127.0.0.1 and nothing listens there unless our resolver runs.</summary>
+    private static void DeadLoopback(SupHarness h)
+    {
+        h.Adapters.Restore(FakeAdapters.Wifi("127.0.0.1"));
+        h.Net.SystemDnsDead = () => !h.Resolver.IsRunning;
+    }
+
+    [Fact]
+    public async Task Boot_DeadLoopback_Automatic_TakesOver()
+    {
+        await using var h = new SupHarness();
+        DeadLoopback(h);
+
+        var sup = await h.BootAsync();
+
+        Assert.True(h.Resolver.IsRunning); // our resolver answers on loopback at once
+        Assert.Equal(["127.0.0.1"], h.Adapters.Get("{wifi}").V4);
+        Assert.Equal(DnsChoice.Cloudflare, sup.Status.Dns.Effective);
+        Assert.Equal(DnsChoice.Cloudflare, h.Store.LoadState().DnsEffective);
+        Assert.Equal(MainState.FirstRun, sup.Status.State); // not "offline", not attention
+        Assert.Equal(["127.0.0.1"], Assert.Single(h.Dns.Ownership!.Originals).V4); // the dead original is journalled
+
+        // Stopping the service restores the user's DNS — but never the dead loopback: DHCP instead.
+        await sup.StopAsync(default);
+        Assert.False(h.Resolver.IsRunning);
+        Assert.True(h.Adapters.Get("{wifi}").V4Dhcp);
+    }
+
+    [Fact]
+    public async Task Boot_DeadLoopback_Automatic_ThenFirstTestFindsWinner()
+    {
+        await using var h = new SupHarness();
+        DeadLoopback(h);
+        h.Net.Fixes.Add("gd-a");
+        var sup = await h.BootAsync();
+
+        await sup.StartTestAsync(new StartTestParams(TestMode.Standard), default);
+        await h.TestDone();
+
+        Assert.Equal("gd-a", sup.State.Committed?.CandidateId);
+        Assert.Equal(DnsChoice.Cloudflare, sup.State.Committed?.Dns);
+        Assert.Equal(MainState.Working, sup.Status.State);
+    }
+
+    [Fact]
+    public async Task Boot_DeadLoopback_Keep_NeedsAttention()
+    {
+        await using var h = new SupHarness();
+        h.Seed(AppSettings.Default with { Dns = DnsChoice.Keep });
+        h.SeedCommitted("gd-a");
+        DeadLoopback(h);
+
+        var sup = await h.BootAsync();
+
+        Assert.False(h.Resolver.IsRunning);
+        Assert.Equal(["127.0.0.1"], h.Adapters.Get("{wifi}").V4); // untouched
+        Assert.Equal(MainState.NeedsAttention, sup.Status.State);
+        Assert.Equal(AttentionReason.SystemDnsBroken, sup.Status.Attention);
+        Assert.Equal("gd-a", h.Gd.Running?.Id); // the method keeps running
+
+        // "Şifreli DNS'i aç"
+        await sup.SetDnsAsync(new SetDnsParams(DnsChoice.Cloudflare), default);
+        Assert.True(h.Resolver.IsRunning);
+        Assert.Null(sup.Status.Attention);
+        Assert.Equal(MainState.Working, sup.Status.State);
+    }
+
+    [Fact]
+    public async Task Boot_LiveLoopback_LeftAlone()
+    {
+        await using var h = new SupHarness();
+        h.Adapters.Restore(FakeAdapters.Wifi("127.0.0.1"));
+        h.Resolver.ForeignAnswers = true; // someone's resolver works there
+
+        var sup = await h.BootAsync();
+
+        Assert.False(h.Resolver.IsRunning);
+        Assert.Equal(DnsChoice.Keep, sup.Status.Dns.Effective);
+        Assert.Null(sup.Status.Attention);
+    }
+
+    [Fact]
+    public async Task Boot_UncommittedDnsSwitch_RestoredToUserDns()
+    {
+        await using var h = new SupHarness();
+        await h.Dns.ApplyAsync(DnsChoice.Cloudflare, null, default); // a test switched DNS, then the service died
+        h.Resolver.Crash();
+
+        var sup = await h.BootAsync();
+
+        Assert.Equal(["192.168.1.1"], h.Adapters.Get("{wifi}").V4);
+        Assert.Null(h.Dns.Ownership);
+        Assert.Equal(DnsChoice.Keep, sup.Status.Dns.Effective);
+    }
+
+    [Fact]
+    public async Task Test_SystemDnsBroken_Automatic_AppliesEncryptedDns()
+    {
+        await using var h = new SupHarness();
+        h.Net.SystemDnsDead = () => !h.Resolver.IsRunning; // a dead non-loopback DNS: only the test can tell
+        h.Net.Fixes.Add("gd-a");
+        var sup = await h.BootAsync();
+        Assert.False(h.Resolver.IsRunning);
+
+        await sup.StartTestAsync(new StartTestParams(TestMode.Standard), default);
+        await h.TestDone();
+
+        Assert.Equal(MainState.Working, sup.Status.State);
+        Assert.Equal(new SavedConfig("gd-a", DnsChoice.Cloudflare), sup.State.Committed);
+        Assert.True(h.Resolver.IsRunning);
+    }
+
+    [Fact]
+    public async Task Test_SystemDnsBroken_Keep_NeedsAttention_NotOffline()
+    {
+        await using var h = new SupHarness();
+        h.Seed(AppSettings.Default with { Dns = DnsChoice.Keep });
+        h.Net.SystemDnsDead = () => !h.Resolver.IsRunning;
+        var sup = await h.BootAsync();
+
+        await sup.StartTestAsync(new StartTestParams(TestMode.Standard), default);
+        await h.TestDone();
+
+        Assert.Equal(MainState.NeedsAttention, sup.Status.State);
+        Assert.Equal(AttentionReason.SystemDnsBroken, sup.Status.Attention);
+        Assert.False(sup.Status.RetryOnReconnect);
+        Assert.Equal(LastTestOutcome.SystemDnsBroken, sup.Status.LastTest?.Outcome);
+        Assert.False(h.Resolver.IsRunning);
+        Assert.Equal(["192.168.1.1"], h.Adapters.Get("{wifi}").V4);
+    }
+
+    [Fact]
+    public async Task Health_SystemDnsBroken_Automatic_TakesOver()
+    {
+        await using var h = new SupHarness();
+        h.SeedCommitted("gd-a");
+        h.Net.Fixes.Add("gd-a");
+        var sup = await h.BootAsync();
+        h.Net.SystemDnsDead = () => !h.Resolver.IsRunning; // the user's DNS died later
+
+        Assert.Equal(HealthVerdict.SystemDnsBroken, await sup.RunHealthCheckAsync(default));
+
+        Assert.True(h.Resolver.IsRunning);
+        Assert.Equal(DnsChoice.Cloudflare, sup.Status.Dns.Effective);
+        Assert.Equal(new SavedConfig("gd-a", DnsChoice.Cloudflare), sup.State.Committed);
+        Assert.Equal(MainState.Working, sup.Status.State);
+        Assert.Equal(HealthVerdict.Healthy, await sup.RunHealthCheckAsync(default));
+    }
+
+    [Fact]
+    public async Task Health_SystemDnsBroken_Keep_Attention_ClearsWhenFixed()
+    {
+        await using var h = new SupHarness();
+        h.Seed(AppSettings.Default with { Dns = DnsChoice.Keep });
+        h.SeedCommitted("gd-a");
+        h.Net.Fixes.Add("gd-a");
+        var sup = await h.BootAsync();
+        h.Net.SystemDnsDead = () => true;
+
+        for (var i = 0; i < 4; i++)
+            Assert.Equal(HealthVerdict.SystemDnsBroken, await sup.RunHealthCheckAsync(default)); // never "network down"
+
+        Assert.Equal(AttentionReason.SystemDnsBroken, sup.Status.Attention);
+        Assert.False(h.Resolver.IsRunning);
+        Assert.Null(sup.Status.LastTest); // no test was started
+
+        h.Net.SystemDnsDead = null; // the user fixed the adapter
+        Assert.Equal(HealthVerdict.Healthy, await sup.RunHealthCheckAsync(default));
+        Assert.Null(sup.Status.Attention);
+        Assert.Equal(MainState.Working, sup.Status.State);
+    }
+
     // ------------------------------------------------------------------ pause
 
     [Fact]

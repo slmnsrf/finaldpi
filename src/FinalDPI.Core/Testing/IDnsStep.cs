@@ -5,7 +5,8 @@ namespace FinalDPI.Core.Testing;
 /// <summary>
 /// DNS inside selection (A14), implemented by the service on top of <see cref="DnsManager"/> so the runner never touches
 /// adapters itself. Called only when the user's setting is <see cref="DnsChoice.Automatic"/> and the baseline shows
-/// redirection (<see cref="Probing.ProbeFailures.Poisoned"/>) — a resolver timeout is not redirection evidence.
+/// redirection (<see cref="Probing.ProbeFailures.Poisoned"/>) — a resolver timeout is not redirection evidence — or the
+/// system DNS is broken (<see cref="Probing.NetworkCondition.SystemDnsBroken"/>).
 /// </summary>
 public interface IDnsStep
 {

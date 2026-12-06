@@ -60,6 +60,9 @@
   <data name="Attention.EngineFailed" xml:space="preserve"><value>Yöntem çalışmayı durdurdu</value></data>
   <data name="Attention.ResolverFailed" xml:space="preserve"><value>Güvenli DNS başlatılamadı</value></data>
   <data name="Attention.ResolverFailed.Lede" xml:space="preserve"><value>Kendi DNS ayarların geri yüklendi.</value></data>
+  <data name="Attention.SystemDnsBroken" xml:space="preserve"><value>Bu bilgisayarın DNS ayarı çalışmıyor.</value></data>
+  <data name="Attention.SystemDnsBroken.Lede" xml:space="preserve"><value>DNS değişikliği bu bilgisayardaki tüm siteleri etkiler.</value></data>
+  <data name="Attention.SystemDnsBroken.Action" xml:space="preserve"><value>Şifreli DNS'i aç</value></data>
   <data name="Sites.Title" xml:space="preserve"><value>Siteler</value></data>
   <data name="Sites.Groups" xml:space="preserve"><value>Site grupları</value></data>
   <data name="Sites.Group.Discord" xml:space="preserve"><value>Discord</value></data>

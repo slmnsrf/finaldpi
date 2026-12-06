@@ -308,6 +308,9 @@ public sealed partial class Supervisor
                 _attention = AttentionReason.Offline;
                 _retry = (request.Trigger, request.Mode); // "Bağlanınca tekrar deneyeceğiz" (A1, A12)
                 break;
+            case TestOutcomeKind.SystemDnsBroken:
+                _attention = AttentionReason.SystemDnsBroken; // "Şifreli DNS'i aç": Keep setting, or encrypted DNS failed
+                break;
             case TestOutcomeKind.TargetOutage:
                 _attention = null; // inconclusive: keep the committed state and marks (A12)
                 break;
@@ -378,6 +381,7 @@ public sealed partial class Supervisor
         TestOutcomeKind.PartialOnly => LastTestOutcome.PartialOnly,
         TestOutcomeKind.AllMarked => LastTestOutcome.AllMarked,
         TestOutcomeKind.Cancelled => LastTestOutcome.Cancelled,
+        TestOutcomeKind.SystemDnsBroken => LastTestOutcome.SystemDnsBroken,
         _ => LastTestOutcome.Failed,
     };
 
@@ -509,8 +513,9 @@ public sealed partial class Supervisor
     /// </summary>
     public async Task<HealthVerdict?> RunHealthCheckAsync(CancellationToken ct)
     {
-        var status = _status.State;
-        if (status is not (MainState.Working or MainState.NothingToFix) || _testing || _trial is not null)
+        var status = _status;
+        var dnsAttention = status is { State: MainState.NeedsAttention, Attention: AttentionReason.SystemDnsBroken };
+        if (!(status.State is MainState.Working or MainState.NothingToFix || dnsAttention) || _testing || _trial is not null)
         {
             return null;
         }
@@ -526,6 +531,30 @@ public sealed partial class Supervisor
             if (verdict != HealthVerdict.Healthy)
             {
                 _log.LogInformation("Health: {Verdict} ({Failures} in a row)", verdict, _health.ConsecutiveFailures);
+            }
+
+            if (verdict == HealthVerdict.SystemDnsBroken)
+            {
+                // The network is up but lookups fail: never "network down" (that would wait forever); repair or ask.
+                await _queue.RunAsync(async () =>
+                {
+                    await OnSystemDnsBrokenAsync().ConfigureAwait(false);
+                    Publish();
+                }, ct).ConfigureAwait(false);
+            }
+            else if (dnsAttention && verdict != HealthVerdict.NetworkDown)
+            {
+                // Lookups work again (the user fixed the setting): the attention is over.
+                await _queue.RunAsync(() =>
+                {
+                    if (_attention == AttentionReason.SystemDnsBroken)
+                    {
+                        _attention = null;
+                        Publish();
+                    }
+
+                    return Task.CompletedTask;
+                }, ct).ConfigureAwait(false);
             }
 
             if (verdict == HealthVerdict.RunQuickTest)

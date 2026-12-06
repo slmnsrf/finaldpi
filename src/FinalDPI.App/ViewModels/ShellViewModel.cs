@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FinalDPI.App.Localization;
 using FinalDPI.App.Services;
+using FinalDPI.Core.Dns;
 using FinalDPI.Core.Ipc;
 using FinalDPI.Core.State;
 
@@ -195,6 +196,9 @@ public sealed partial class ShellViewModel : ObservableObject
             case MainAction.StopOtherTool:
                 var names = _otherTools.Count > 0 ? _otherTools : KnownOtherTools;
                 await Call(() => _client.StopOtherToolsAsync(names)).ConfigureAwait(true);
+                break;
+            case MainAction.EnableEncryptedDns:
+                await Call(() => _client.SetDnsAsync(DnsChoice.Cloudflare)).ConfigureAwait(true);
                 break;
         }
     }

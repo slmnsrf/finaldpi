@@ -60,6 +60,9 @@
   <data name="Attention.EngineFailed" xml:space="preserve"><value>The method stopped working</value></data>
   <data name="Attention.ResolverFailed" xml:space="preserve"><value>Secure DNS couldn't start</value></data>
   <data name="Attention.ResolverFailed.Lede" xml:space="preserve"><value>Your own DNS settings were restored.</value></data>
+  <data name="Attention.SystemDnsBroken" xml:space="preserve"><value>This computer's DNS setting isn't working.</value></data>
+  <data name="Attention.SystemDnsBroken.Lede" xml:space="preserve"><value>A DNS change affects every site on this computer.</value></data>
+  <data name="Attention.SystemDnsBroken.Action" xml:space="preserve"><value>Turn on encrypted DNS</value></data>
   <data name="Sites.Title" xml:space="preserve"><value>Sites</value></data>
   <data name="Sites.Groups" xml:space="preserve"><value>Site groups</value></data>
   <data name="Sites.Group.Discord" xml:space="preserve"><value>Discord</value></data>

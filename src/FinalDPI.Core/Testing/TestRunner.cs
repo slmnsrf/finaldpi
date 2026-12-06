@@ -10,7 +10,9 @@ namespace FinalDPI.Core.Testing;
 /// </summary>
 /// <remarks>
 /// <para><b>Algorithm.</b> Stop every engine → baseline suite (no engine) → connectivity gate (offline → restore committed,
-/// <see cref="TestOutcomeKind.Offline"/>) → DNS step (Automatic setting + redirected answers → <see cref="IDnsStep"/>, then a
+/// <see cref="TestOutcomeKind.Offline"/>; failing at the name lookup while well-known IPs answer → the system DNS is broken:
+/// Automatic setting → encrypted DNS through <see cref="IDnsStep"/> and a new baseline, otherwise
+/// <see cref="TestOutcomeKind.SystemDnsBroken"/>) → DNS step (Automatic setting + redirected answers → <see cref="IDnsStep"/>, then a
 /// new baseline) → every enabled target OK and trigger not TryAnother/VoiceNo → <see cref="TestOutcomeKind.NothingToFix"/>
 /// (engine stays off) → candidates in <see cref="CandidateOrderer"/> order, skipping marked ones and the current method on
 /// TryAnother/VoiceNo. Per candidate: guard → start → readiness (<see cref="EngineReadiness"/>) → suite → gate → targets →
@@ -44,6 +46,7 @@ public sealed class TestRunner
     private readonly MarkStore _marks;
     private readonly IReadOnlyList<Candidate> _candidates;
     private readonly IDnsStep? _dns;
+    private readonly IpReachability? _ip;
     private readonly TimeProvider _clock;
     private readonly TestRunnerOptions _options;
     private int _running;
@@ -55,6 +58,7 @@ public sealed class TestRunner
     /// <param name="candidates">Usually <see cref="PresetCatalog.All"/>; QUIC blockers are ignored defensively.</param>
     /// <param name="dns">DNS step for the Automatic policy; null = never change DNS.</param>
     /// <param name="clock">Time source for readiness windows; <see cref="TimeProvider.System"/> by default.</param>
+    /// <param name="ipReachability">DNS-free reachability check that tells a broken system DNS from an offline network; null = never.</param>
     public TestRunner(
         Func<EngineKind, IEngine> engines,
         Func<TestMode, ProbeSuite> suites,
@@ -63,7 +67,8 @@ public sealed class TestRunner
         IReadOnlyList<Candidate> candidates,
         IDnsStep? dns = null,
         TimeProvider? clock = null,
-        TestRunnerOptions? options = null)
+        TestRunnerOptions? options = null,
+        IpReachability? ipReachability = null)
     {
         _engines = engines ?? throw new ArgumentNullException(nameof(engines));
         _suites = suites ?? throw new ArgumentNullException(nameof(suites));
@@ -71,6 +76,7 @@ public sealed class TestRunner
         _marks = marks ?? throw new ArgumentNullException(nameof(marks));
         _candidates = candidates ?? throw new ArgumentNullException(nameof(candidates));
         _dns = dns;
+        _ip = ipReachability;
         _clock = clock ?? TimeProvider.System;
         _options = options ?? new TestRunnerOptions();
         ArgumentOutOfRangeException.ThrowIfLessThan(_options.SuiteRepeats, 1);
@@ -184,8 +190,32 @@ public sealed class TestRunner
 
             Report(TestStep.CheckingConnection);
             _baseline = await _suite.RunAsync(_r._options.SuiteRepeats, _ct).ConfigureAwait(false);
-            if (!ConnectivityGate.IsOnline(_baseline))
-                return await EndRestoredAsync(TestOutcomeKind.Offline, "Ordinary sites fail too: the network is down or behind a captive portal.").ConfigureAwait(false);
+            switch (await ConnectivityGate.ClassifyAsync(_baseline, _r._ip, _ct).ConfigureAwait(false))
+            {
+                case NetworkCondition.Offline:
+                    return await EndRestoredAsync(TestOutcomeKind.Offline, "Ordinary sites fail too: the network is down or behind a captive portal.").ConfigureAwait(false);
+                case NetworkCondition.SystemDnsBroken:
+                    if (!MayChangeDns)
+                    {
+                        return await EndRestoredAsync(
+                            TestOutcomeKind.SystemDnsBroken,
+                            "Sites fail at the name lookup while the internet is reachable: this computer's DNS setting is broken. The DNS setting does not let FinalDPI change it.").ConfigureAwait(false);
+                    }
+
+                    var switched = await SwitchDnsAndRebaselineAsync().ConfigureAwait(false);
+                    if (switched != DnsSwitch.Online)
+                    {
+                        return switched == DnsSwitch.NotApplied
+                            ? await EndRestoredAsync(
+                                TestOutcomeKind.SystemDnsBroken,
+                                "This computer's DNS setting is broken and encrypted DNS could not be turned on; DNS was left as it was.").ConfigureAwait(false)
+                            : await EndRestoredAsync(
+                                TestOutcomeKind.Offline,
+                                "This computer's DNS setting looked broken, but ordinary sites still failed with encrypted DNS: the network is down.").ConfigureAwait(false);
+                    }
+
+                    break;
+            }
 
             await DnsStepAsync().ConfigureAwait(false);
             UpdateChecklist(_baseline, latency: null);
@@ -250,20 +280,44 @@ public sealed class TestRunner
 
         // ---- DNS step (A14) ----
 
+        /// <summary>The Automatic setting lets the runner switch DNS, and the user's own DNS is in effect.</summary>
+        private bool MayChangeDns => _req.DnsSetting == DnsChoice.Automatic && _r._dns is not null && _dnsNow == DnsChoice.Keep;
+
         private async Task DnsStepAsync()
         {
-            if (_req.DnsSetting != DnsChoice.Automatic || _r._dns is null || _dnsNow != DnsChoice.Keep)
+            if (!MayChangeDns)
                 return;
             if (!Scorer.HasRedirectedDns(_baseline!))
                 return; // a resolver timeout is not redirection evidence
 
+            await SwitchDnsAndRebaselineAsync().ConfigureAwait(false);
+        }
+
+        private enum DnsSwitch
+        {
+            /// <summary>The DNS step did not change anything (the resolver failed; adapters untouched).</summary>
+            NotApplied,
+
+            /// <summary>Switched, and the gate passes: <see cref="_baseline"/> is the new baseline.</summary>
+            Online,
+
+            /// <summary>Switched, but the gate still failed: DNS was put back.</summary>
+            StillOffline,
+        }
+
+        /// <summary>
+        /// Applies the Automatic choice and re-runs the baseline under it. When the gate fails under the new DNS it is put back
+        /// (DnsManager never restores a loopback resolver that no longer answers: DHCP instead) and the old baseline stays.
+        /// </summary>
+        private async Task<DnsSwitch> SwitchDnsAndRebaselineAsync()
+        {
             Report(TestStep.SwitchingDns);
             _dnsTouched = true;
-            var now = await _r._dns.ApplyAutomaticAsync(_dnsNow, _ct).ConfigureAwait(false);
+            var now = await _r._dns!.ApplyAutomaticAsync(_dnsNow, _ct).ConfigureAwait(false);
             if (now == _dnsNow)
             {
                 _dnsTouched = false;
-                return;
+                return DnsSwitch.NotApplied;
             }
 
             _dnsNow = now;
@@ -272,13 +326,14 @@ public sealed class TestRunner
             if (ConnectivityGate.IsOnline(rebaseline))
             {
                 _baseline = rebaseline;
-                return;
+                return DnsSwitch.Online;
             }
 
             // The new DNS made things worse: put it back and continue with the original baseline.
             await _r._dns.RestoreAsync(_req.Committed.Dns, _ct).ConfigureAwait(false);
             _dnsNow = _req.Committed.Dns;
             _dnsTouched = false;
+            return DnsSwitch.StillOffline;
         }
 
         // ---- Candidates ----

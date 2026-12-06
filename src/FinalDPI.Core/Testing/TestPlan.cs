@@ -76,6 +76,13 @@ public enum TestOutcomeKind
     Offline,
 
     /// <summary>
+    /// The gate failed at the name lookup while well-known IPs were reachable: this computer's DNS setting is broken (e.g. a
+    /// dead 127.0.0.1 left by an uninstalled resolver), and the DNS setting does not allow switching (<see cref="DnsChoice.Keep"/>)
+    /// or encrypted DNS could not be turned on. Committed config restored, nothing marked.
+    /// </summary>
+    SystemDnsBroken,
+
+    /// <summary>
     /// Inconclusive (A12): an enabled target failed with no engine and with every candidate tried, with the same failure,
     /// while the gate was online (e.g. Discord itself is down). Committed config and marks are kept.
     /// </summary>

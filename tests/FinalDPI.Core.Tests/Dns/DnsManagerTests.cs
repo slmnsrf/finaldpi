@@ -207,6 +207,55 @@ public sealed class DnsManagerTests : IDisposable
         await Assert.ThrowsAsync<ArgumentException>(() => m.ApplyAsync(DnsChoice.Automatic, null, default));
     }
 
+    [Fact]
+    public async Task Restore_DeadLoopbackOriginal_GoesToDhcp()
+    {
+        // The field case: Ethernet left on 127.0.0.1 by an uninstalled SplitWire DnsCrypt-Proxy; nothing listens there.
+        var api = new FakeAdapterApi(Eth("127.0.0.1"));
+        var resolver = new FakeResolver();
+        var m = new DnsManager(api, resolver, _dir);
+        Assert.True(await m.HasDeadLoopbackAsync(default));
+
+        Assert.Equal(DnsApplyResult.Applied, await m.ApplyAsync(DnsChoice.Cloudflare, null, default));
+        var journalled = Assert.Single(m.Ownership!.Originals);
+        Assert.Equal(["127.0.0.1"], journalled.V4); // the dead original is journalled as it was
+        Assert.False(await m.HasDeadLoopbackAsync(default)); // our resolver serves loopback now
+
+        // The service restarts (new instance reads the journal) after the resolver died: restore never puts back the dead loopback.
+        resolver.Crash();
+        var again = new DnsManager(api, resolver, _dir);
+        await again.RestoreAsync(default);
+
+        var a = api.ReadActive()[0];
+        Assert.True(a.V4Dhcp);
+        Assert.Empty(a.V4);
+        Assert.True(a.V6Dhcp);
+        Assert.Null(again.Ownership);
+    }
+
+    [Fact]
+    public async Task ResolverExited_DeadLoopbackOriginal_GoesToDhcp()
+    {
+        var api = new FakeAdapterApi(Eth("127.0.0.1"));
+        var resolver = new FakeResolver();
+        var m = new DnsManager(api, resolver, _dir);
+        await m.ApplyAsync(DnsChoice.Cloudflare, null, default);
+        resolver.Crash();
+
+        await m.OnResolverExitedAsync(default);
+
+        Assert.True(api.ReadActive()[0].V4Dhcp);
+    }
+
+    [Fact]
+    public async Task HasDeadLoopback_OnlyForLoopbackNobodyAnswers()
+    {
+        Assert.False(await new DnsManager(new FakeAdapterApi(Eth("192.168.1.1")), new FakeResolver(), _dir).HasDeadLoopbackAsync(default));
+        Assert.False(await new DnsManager(new FakeAdapterApi(Wifi()), new FakeResolver(), _dir).HasDeadLoopbackAsync(default));
+        Assert.False(await new DnsManager(new FakeAdapterApi(Eth("127.0.0.1")), new FakeResolver { ForeignAnswers = true }, _dir).HasDeadLoopbackAsync(default));
+        Assert.True(await new DnsManager(new FakeAdapterApi(Wifi(), Eth("127.0.0.1")), new FakeResolver(), _dir).HasDeadLoopbackAsync(default));
+    }
+
     private sealed class FakeAdapterApi(params AdapterDnsSnapshot[] adapters) : IDnsAdapterApi
     {
         private readonly Dictionary<string, AdapterDnsSnapshot> _a = adapters.ToDictionary(a => a.InterfaceId);

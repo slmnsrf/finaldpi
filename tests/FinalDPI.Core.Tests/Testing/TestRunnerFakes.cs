@@ -32,6 +32,19 @@ internal sealed class FakeNet
     public volatile bool PoisonedOnUserDns;
     public volatile bool DnsTimeout;
 
+    /// <summary>
+    /// When it returns true the computer's own DNS is dead (e.g. adapters on 127.0.0.1 with no listener): every name-based
+    /// probe fails at the lookup (<c>dns_failed</c>); <c>ip:</c> probes are unaffected.
+    /// </summary>
+    public Func<bool>? SystemDnsDead { get; set; }
+
+    /// <summary>The DNS-free IP reachability probes fail too.</summary>
+    public volatile bool IpBlocked;
+
+    /// <summary>The DNS-free reachability check over this network (1.1.1.1, 8.8.8.8, 9.9.9.9).</summary>
+    public IpReachability IpCheck() => new(IpReachability.DefaultTargets.Select(t =>
+        (IProbe)new NetProbe(this, "ip:" + t.Address, TargetGroup.Popular, ProbeKind.Reachability)));
+
     /// <summary>A candidate that no longer fixes anything from now on.</summary>
     public volatile string? BrokenId;
 
@@ -71,6 +84,10 @@ internal sealed class FakeNet
         OnProbe?.Invoke(target, active?.Id);
         if (Offline)
             return Fail(target, kind == ProbeKind.Dns ? ProbeFailures.DnsTimeout : ProbeFailures.ConnectFailed);
+        if (target.StartsWith("ip:", StringComparison.Ordinal))
+            return IpBlocked ? Fail(target, ProbeFailures.ConnectFailed) : Ok(target, 15);
+        if (SystemDnsDead?.Invoke() == true)
+            return Fail(target, ProbeFailures.DnsFailed);
 
         bool poisoned = PoisonedOnUserDns && Dns == DnsChoice.Keep && group != TargetGroup.Popular;
         if (kind == ProbeKind.Dns)
@@ -332,7 +349,7 @@ internal sealed class Harness : IDisposable
         return new ProbeSuite(entries, EnabledGroups);
     }
 
-    public TestRunner Runner() => new(EngineFor, Suite, Guard, Marks, Candidates, Dns, Clock);
+    public TestRunner Runner() => new(EngineFor, Suite, Guard, Marks, Candidates, Dns, Clock, ipReachability: Net.IpCheck());
 
     /// <summary>Puts <paramref name="id"/> in effect as the committed method (engine running).</summary>
     public CommittedConfig Commit(string? id, DnsChoice dns = DnsChoice.Keep)

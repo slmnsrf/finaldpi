@@ -665,4 +665,100 @@ public sealed class TestRunnerTests : IDisposable
         Assert.Equal("gd-a", o.Winner?.Id);
         Assert.DoesNotContain("gd-q", _h.Net.Starts());
     }
+
+    // ---- Broken system DNS (adapters on a dead 127.0.0.1) ----
+
+    [Fact]
+    public async Task Automatic_SystemDnsBroken_AppliesEncryptedDnsThenFindsWinner()
+    {
+        var committed = _h.Commit(null);
+        _h.Net.SystemDnsDead = () => _h.Net.Dns == DnsChoice.Keep;
+        _h.Net.Fixes.Add("gd-b");
+        bool engineBeforeDns = false;
+        _h.Net.OnProbe = (_, active) => engineBeforeDns |= active is not null && _h.Net.Dns == DnsChoice.Keep;
+
+        var o = await _h.Run(TestTrigger.FirstRun, committed);
+
+        Assert.Equal(TestOutcomeKind.Winner, o.Kind);
+        Assert.Equal(new CommittedConfig(_h.C("gd-b"), DnsChoice.Cloudflare), o.Committed);
+        Assert.True(o.DnsChanged);
+        Assert.Equal(["apply:Keep"], _h.Dns.Calls);
+        Assert.False(engineBeforeDns);
+        Assert.True(ConnectivityGate.IsOnline(o.Baseline!)); // the baseline under encrypted DNS
+        Assert.Contains(_h.Progress.Items, p => p.Step == TestStep.SwitchingDns);
+    }
+
+    [Fact]
+    public async Task Automatic_SystemDnsBroken_NothingToFix_KeepsEncryptedDns()
+    {
+        var committed = _h.Commit(null);
+        _h.Net.SystemDnsDead = () => _h.Net.Dns == DnsChoice.Keep;
+        _h.Net.AlreadyWorking = true;
+
+        var o = await _h.Run(TestTrigger.FirstRun, committed);
+
+        Assert.Equal(TestOutcomeKind.NothingToFix, o.Kind);
+        Assert.Equal(DnsChoice.Cloudflare, o.Committed.Dns);
+        Assert.True(o.CommittedChanged);
+        Assert.Empty(_h.Net.Starts());
+    }
+
+    [Fact]
+    public async Task Keep_SystemDnsBroken_NeedsAttention()
+    {
+        var committed = _h.Commit("gd-a");
+        _h.Net.SystemDnsDead = () => _h.Net.Dns == DnsChoice.Keep;
+
+        var o = await _h.Run(TestTrigger.Manual, committed, setting: DnsChoice.Keep);
+
+        Assert.Equal(TestOutcomeKind.SystemDnsBroken, o.Kind);
+        Assert.Empty(_h.Dns.Calls); // DNS is never touched with Keep
+        Assert.Equal(DnsChoice.Keep, _h.Net.Dns);
+        Assert.Equal(committed, o.Committed);
+        Assert.Equal(["gd-a"], _h.Net.Starts()); // only the restore
+        Assert.Equal(RestoreStatus.Restored, o.Restore);
+        Assert.Empty(_h.Marks.Get(IspId.TurkTelekom));
+    }
+
+    [Fact]
+    public async Task Automatic_SystemDnsBroken_ResolverFails_SystemDnsBroken()
+    {
+        var committed = _h.Commit(null);
+        _h.Net.SystemDnsDead = () => _h.Net.Dns == DnsChoice.Keep;
+        _h.Dns.ApplyResult = DnsChoice.Keep; // the encrypted resolver did not come up: adapters untouched
+
+        var o = await _h.Run(TestTrigger.FirstRun, committed);
+
+        Assert.Equal(TestOutcomeKind.SystemDnsBroken, o.Kind);
+        Assert.Equal(["apply:Keep"], _h.Dns.Calls);
+        Assert.False(o.DnsChanged);
+        Assert.Empty(_h.Net.Starts());
+    }
+
+    [Fact]
+    public async Task Automatic_SystemDnsBroken_EncryptedDnsDoesNotHelp_RestoresDns_Offline()
+    {
+        var committed = _h.Commit(null);
+        _h.Net.SystemDnsDead = () => true;
+
+        var o = await _h.Run(TestTrigger.FirstRun, committed);
+
+        Assert.Equal(TestOutcomeKind.Offline, o.Kind);
+        Assert.Equal(["apply:Keep", "restore:Keep"], _h.Dns.Calls);
+        Assert.Equal(DnsChoice.Keep, _h.Net.Dns);
+        Assert.False(o.DnsChanged);
+    }
+
+    [Fact]
+    public async Task DnsFailures_IpUnreachable_StaysOffline_DnsUntouched()
+    {
+        var committed = _h.Commit(null);
+        _h.Net.SystemDnsDead = () => true;
+        _h.Net.IpBlocked = true;
+
+        var o = await _h.Run(TestTrigger.FirstRun, committed);
+
+        Assert.Equal(TestOutcomeKind.Offline, o.Kind);
+        Assert.Empty(_h.Dns.Calls);
+    }
 }

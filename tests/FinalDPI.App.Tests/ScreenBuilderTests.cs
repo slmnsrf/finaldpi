@@ -137,4 +137,29 @@ public class ScreenBuilderTests
     {
         Assert.Equal("Discord'a FinalDPI olmadan erişilebiliyor.", Build(Statuses.Make(MainState.NothingToFix, roblox: false)).Lede);
     }
+
+    [Fact]
+    public void SystemDnsBroken_OffersEncryptedDns()
+    {
+        var s = Statuses.Make(MainState.NeedsAttention) with { Attention = AttentionReason.SystemDnsBroken };
+
+        var screen = Build(s);
+        Assert.Equal(ScreenKind.SystemDnsBroken, screen.Kind);
+        Assert.Equal("Bu bilgisayarın DNS ayarı çalışmıyor.", screen.Headline);
+        Assert.Equal(MainAction.EnableEncryptedDns, screen.Primary);
+        Assert.Equal("Şifreli DNS'i aç", screen.PrimaryText);
+        Assert.Equal(TrayBadge.Warn, screen.Badge);
+
+        try
+        {
+            Loc.Instance.SetLanguage("en");
+            var en = Build(s);
+            Assert.Equal("This computer's DNS setting isn't working.", en.Headline);
+            Assert.Equal("Turn on encrypted DNS", en.PrimaryText);
+        }
+        finally
+        {
+            Loc.Instance.SetLanguage("tr");
+        }
+    }
 }

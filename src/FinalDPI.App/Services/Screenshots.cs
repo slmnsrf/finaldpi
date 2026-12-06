@@ -147,6 +147,7 @@ public static class Screenshots
             new("19-restart-required", S(DemoScenario.RestartRequired)),
             new("20-resolver-failed", S(DemoScenario.ResolverFailed)),
             new("21-engine-failed", S(DemoScenario.EngineFailed)),
+            new("21b-system-dns-broken", S(DemoScenario.SystemDnsBroken)),
             new("22-sites", (vm, d) =>
             {
                 d.Apply(DemoScenario.Working);

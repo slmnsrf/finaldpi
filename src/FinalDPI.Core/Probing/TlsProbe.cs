@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
@@ -51,7 +52,7 @@ public sealed class TlsProbe : IProbe
 }
 
 /// <summary>Real transport over <see cref="Socket"/> + <see cref="SslStream"/> (portable .NET, no Windows API).</summary>
-public sealed class SocketHttpsTransport : IHttpsProbeTransport
+public sealed class SocketHttpsTransport : IHttpsProbeTransport, IIpTlsTransport
 {
     public static readonly SocketHttpsTransport Instance = new();
 
@@ -72,28 +73,7 @@ public sealed class SocketHttpsTransport : IHttpsProbeTransport
 
         await using var ssl = new SslStream(new NetworkStream(socket, ownsSocket: false), leaveInnerStreamOpen: false);
         var start = Stopwatch.GetTimestamp();
-        try
-        {
-            await ssl.AuthenticateAsClientAsync(
-                new SslClientAuthenticationOptions
-                {
-                    TargetHost = host,
-                    ApplicationProtocols = [SslApplicationProtocol.Http11],
-                },
-                ct).ConfigureAwait(false);
-        }
-        catch (AuthenticationException ex) when (ex.InnerException is IOException or SocketException)
-        {
-            throw new ProbeFailureException(ProbeFailures.TlsReset, ex.InnerException!.Message, ex);
-        }
-        catch (AuthenticationException ex)
-        {
-            throw new ProbeFailureException(ProbeFailures.TlsFailed, ex.Message, ex);
-        }
-        catch (IOException ex)
-        {
-            throw new ProbeFailureException(ProbeFailures.TlsReset, ex.Message, ex);
-        }
+        await AuthenticateAsync(ssl, host, ct).ConfigureAwait(false);
 
         try
         {
@@ -128,6 +108,54 @@ public sealed class SocketHttpsTransport : IHttpsProbeTransport
         catch (IOException ex)
         {
             throw new ProbeFailureException(ProbeFailures.HttpFailed, ex.Message, ex);
+        }
+    }
+
+    /// <summary>
+    /// TCP connect to an IP literal (no DNS lookup at all) and a TLS handshake with <paramref name="sni"/> as SNI and normal
+    /// certificate validation against that name. Latency = the handshake.
+    /// </summary>
+    public async Task<TimeSpan> HandshakeAsync(IPAddress address, string sni, int port, CancellationToken ct)
+    {
+        using var socket = new Socket(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        try
+        {
+            await socket.ConnectAsync(new IPEndPoint(address, port), ct).ConfigureAwait(false);
+        }
+        catch (SocketException ex)
+        {
+            throw new ProbeFailureException(ProbeFailures.ConnectFailed, ex.SocketErrorCode.ToString(), ex);
+        }
+
+        await using var ssl = new SslStream(new NetworkStream(socket, ownsSocket: false), leaveInnerStreamOpen: false);
+        var start = Stopwatch.GetTimestamp();
+        await AuthenticateAsync(ssl, sni, ct).ConfigureAwait(false);
+        return Stopwatch.GetElapsedTime(start);
+    }
+
+    private static async Task AuthenticateAsync(SslStream ssl, string host, CancellationToken ct)
+    {
+        try
+        {
+            await ssl.AuthenticateAsClientAsync(
+                new SslClientAuthenticationOptions
+                {
+                    TargetHost = host,
+                    ApplicationProtocols = [SslApplicationProtocol.Http11],
+                },
+                ct).ConfigureAwait(false);
+        }
+        catch (AuthenticationException ex) when (ex.InnerException is IOException or SocketException)
+        {
+            throw new ProbeFailureException(ProbeFailures.TlsReset, ex.InnerException!.Message, ex);
+        }
+        catch (AuthenticationException ex)
+        {
+            throw new ProbeFailureException(ProbeFailures.TlsFailed, ex.Message, ex);
+        }
+        catch (IOException ex)
+        {
+            throw new ProbeFailureException(ProbeFailures.TlsReset, ex.Message, ex);
         }
     }
 }

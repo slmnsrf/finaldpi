@@ -187,7 +187,8 @@ public sealed partial class Supervisor
                 DnsEffective = effective,
                 Committed = _state.Committed is { } c ? c with { Dns = effective } : null,
             });
-            if (_attention == AttentionReason.ResolverFailed)
+            if (_attention == AttentionReason.ResolverFailed
+                || (_attention == AttentionReason.SystemDnsBroken && effective != DnsChoice.Keep))
             {
                 _attention = null;
             }
@@ -201,6 +202,14 @@ public sealed partial class Supervisor
         var effective = _state.DnsEffective;
         if (effective is DnsChoice.Keep or DnsChoice.Automatic)
         {
+            if (_d.Dns.Ownership is not null)
+            {
+                // A switch that was never committed (the service died mid-test): adapters may still point at our stopped
+                // resolver. Put the user's DNS back (a dead loopback original becomes DHCP).
+                _log.LogWarning("Uncommitted DNS change found at boot; restoring the user's DNS");
+                await _d.Dns.RestoreAsync(_stopping.Token).ConfigureAwait(false);
+            }
+
             return;
         }
 
@@ -224,6 +233,85 @@ public sealed partial class Supervisor
         await _d.Dns.RestoreAsync(_stopping.Token).ConfigureAwait(false);
         SaveState(_state with { DnsEffective = DnsChoice.Keep });
         _attention ??= AttentionReason.ResolverFailed;
+    }
+
+    /// <summary>
+    /// Boot: adapters pointing at a loopback resolver that does not answer (e.g. left by an uninstalled SplitWire
+    /// DnsCrypt-Proxy) make every system lookup fail. Cheap check, no probes; skipped while other tools run (their resolver
+    /// may still be starting) and while FinalDPI's own resolver is in effect.
+    /// </summary>
+    private async Task CheckSystemDnsAtBootAsync()
+    {
+        if (_toolsBlocking || _state.DnsEffective != DnsChoice.Keep)
+        {
+            return;
+        }
+
+        bool dead;
+        try
+        {
+            dead = await _d.Dns.HasDeadLoopbackAsync(_stopping.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            _log.LogWarning(ex, "System DNS check failed");
+            return;
+        }
+
+        if (dead)
+        {
+            _log.LogWarning("System DNS points at a loopback resolver that does not answer");
+            await OnSystemDnsBrokenAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// The computer's own DNS does not work while the internet does (boot or health check). With the Automatic setting
+    /// FinalDPI takes over with its encrypted resolver at once (the dead original is journalled, and restoring never puts a
+    /// dead loopback resolver back: DHCP instead); otherwise, or if that fails, NeedsAttention: SystemDnsBroken
+    /// ("Şifreli DNS'i aç"). Inside the queue.
+    /// </summary>
+    private async Task OnSystemDnsBrokenAsync()
+    {
+        if (_testing)
+        {
+            return;
+        }
+
+        if (_settings.Dns == DnsChoice.Automatic && _state.DnsEffective == DnsChoice.Keep && !_toolsBlocking)
+        {
+            DnsApplyResult result;
+            try
+            {
+                result = await _d.Dns.ApplyAsync(ServiceDnsStep.AutomaticChoice, null, _stopping.Token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
+            {
+                _log.LogError(ex, "Turning on encrypted DNS failed");
+                result = DnsApplyResult.ResolverFailed;
+            }
+
+            if (result == DnsApplyResult.Applied)
+            {
+                var effective = ServiceDnsStep.AutomaticChoice;
+                SaveState(_state with
+                {
+                    DnsEffective = effective,
+                    Committed = _state.Committed is { } c ? c with { Dns = effective } : null,
+                });
+                if (_attention == AttentionReason.SystemDnsBroken)
+                {
+                    _attention = null;
+                }
+
+                _log.LogInformation("System DNS was broken; encrypted DNS ({Choice}) is in effect", effective);
+                return;
+            }
+
+            _log.LogError("System DNS is broken and encrypted DNS could not be turned on: {Result}", result);
+        }
+
+        _attention ??= AttentionReason.SystemDnsBroken;
     }
 
     /// <summary>

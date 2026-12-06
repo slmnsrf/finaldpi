@@ -152,4 +152,32 @@ public class ShellViewModelTests
         client.Progress(new TestProgressEvent(TestStep.CheckingSpeed, new TestChecklist(null, true, null), 2, 10));
         Assert.Equal("Roblox sitesi, tamamlandı", vm.Testing.Rows[0].AutomationName);
     }
+
+    [Fact]
+    public async Task SystemDnsBroken_Primary_TurnsOnEncryptedDns()
+    {
+        var client = new FakeClient();
+        var vm = Statuses.Shell(client);
+        client.Connect(Statuses.Make(MainState.NeedsAttention) with { Attention = AttentionReason.SystemDnsBroken });
+        Assert.Equal(ScreenKind.SystemDnsBroken, vm.Screen.Kind);
+
+        await vm.PrimaryCommand.ExecuteAsync(null);
+
+        Assert.Equal(["SetDns Cloudflare "], client.Calls);
+    }
+
+    [Fact]
+    public async Task Demo_SystemDnsBroken_EncryptedDnsClearsAttention()
+    {
+        var demo = new DemoClient(interactive: false);
+        demo.Start();
+        demo.Apply(DemoScenario.SystemDnsBroken);
+        Assert.Equal(AttentionReason.SystemDnsBroken, demo.LastStatus!.Attention);
+
+        await demo.SetDnsAsync(Core.Dns.DnsChoice.Cloudflare);
+
+        Assert.Null(demo.LastStatus!.Attention);
+        Assert.Equal(MainState.FirstRun, demo.LastStatus!.State);
+        Assert.Equal(Core.Dns.DnsChoice.Cloudflare, demo.LastStatus!.Dns.Effective);
+    }
 }

@@ -57,4 +57,20 @@ public sealed class HealthMonitorTests
         Assert.Equal(HealthVerdict.RunQuickTest, await m.CheckAsync(default));
         Assert.Equal(0, m.ConsecutiveFailures);
     }
+
+    [Fact]
+    public async Task SystemDnsBroken_IsNotNetworkDown_AndNeverCounts()
+    {
+        var net = new FakeNet();
+        var probes = new NetProbeFactory(net);
+        var m = new HealthMonitor(probes.Health, () => probes.Suite(TestMode.Quick, new HashSet<TargetGroup> { TargetGroup.Discord }, []), probes.IpReachabilityCheck());
+        Assert.Equal(HealthVerdict.Failing, await m.CheckAsync(default));
+
+        net.SystemDnsDead = () => true;
+        Assert.Equal(HealthVerdict.SystemDnsBroken, await m.CheckAsync(default));
+        Assert.Equal(0, m.ConsecutiveFailures);
+
+        net.IpBlocked = true; // now the network itself is gone
+        Assert.Equal(HealthVerdict.NetworkDown, await m.CheckAsync(default));
+    }
 }

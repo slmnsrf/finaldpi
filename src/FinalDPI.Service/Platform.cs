@@ -35,6 +35,9 @@ public interface IProbeFactory
     ProbeSuite Suite(TestMode mode, IReadOnlySet<TargetGroup> groups, IReadOnlyList<string> userHosts);
 
     HealthProbe Health();
+
+    /// <summary>DNS-free reachability check (well-known IPs over TLS) that tells a broken system DNS from an offline network.</summary>
+    IpReachability IpReachabilityCheck();
 }
 
 /// <summary>Real probes: <see cref="StandardTargets"/> with the bundled sinkhole set.</summary>
@@ -44,6 +47,8 @@ public sealed class StandardProbeFactory(SinkholeSet sinkholes) : IProbeFactory
         => new(StandardTargets.Build(sinkholes, mode == TestMode.Full ? userHosts : null), groups);
 
     public HealthProbe Health() => StandardTargets.Health();
+
+    public IpReachability IpReachabilityCheck() => IpReachability.Default();
 }
 
 /// <summary><see cref="NetworkChange"/> based monitor.</summary>

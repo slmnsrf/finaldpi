@@ -44,6 +44,12 @@ public enum AttentionReason
     /// <summary>"Denenen yöntemler bağlantıyı düzeltemedi": candidates were tried and none passed.</summary>
     NoneWorked,
     ResolverFailed,
+
+    /// <summary>
+    /// "Bu bilgisayarın DNS ayarı çalışmıyor.": site names cannot be looked up while the internet works (e.g. adapters left on
+    /// 127.0.0.1 by an uninstalled resolver) and the DNS setting does not let FinalDPI switch to encrypted DNS by itself.
+    /// </summary>
+    SystemDnsBroken,
 }
 
 /// <summary>Result of the last auto-test, as shown in Details. Mirrors the test runner's outcome kinds.</summary>
@@ -56,6 +62,9 @@ public enum LastTestOutcome
     AllMarked,
     Cancelled,
     Failed,
+
+    /// <summary>The computer's DNS setting was broken and could not be replaced (see <see cref="AttentionReason.SystemDnsBroken"/>).</summary>
+    SystemDnsBroken,
 }
 
 /// <summary>The method in effect (committed configuration, A13). Display name is resolved by the service.</summary>

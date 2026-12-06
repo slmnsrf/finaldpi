@@ -399,6 +399,8 @@ internal sealed class NetProbeFactory(FakeNet net) : IProbeFactory
     public HealthProbe Health() => new(
         new NetProbe(net, "wss://gateway.discord.gg", TargetGroup.Discord, ProbeKind.Reachability),
         new NetProbe(net, StandardTargets.HealthPopularHost, TargetGroup.Popular, ProbeKind.Reachability));
+
+    public IpReachability IpReachabilityCheck() => net.IpCheck();
 }
 
 internal sealed class RecordingSink : IPipeEventSink

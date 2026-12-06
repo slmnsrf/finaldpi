@@ -15,6 +15,12 @@ public enum HealthVerdict
 
     /// <summary>The third confirmed failure in a row: run a Quick test (spec §10, A12). The counter restarts.</summary>
     RunQuickTest,
+
+    /// <summary>
+    /// The gate failed at the name lookup while well-known IPs answer: the network is up but this computer's DNS setting is
+    /// broken. Never counts toward a test; the supervisor turns on encrypted DNS (Automatic) or asks for attention.
+    /// </summary>
+    SystemDnsBroken,
 }
 
 /// <summary>
@@ -31,14 +37,17 @@ public sealed class HealthMonitor
 
     private readonly Func<HealthProbe> _probe;
     private readonly Func<ProbeSuite> _gateSuite;
+    private readonly IpReachability? _ip;
     private int _failures;
 
     /// <param name="probe">The cheap trigger.</param>
     /// <param name="gateSuite">A suite whose popular probes feed <see cref="ConnectivityGate"/>.</param>
-    public HealthMonitor(Func<HealthProbe> probe, Func<ProbeSuite> gateSuite)
+    /// <param name="ip">DNS-free reachability check; null = a failing gate is always <see cref="HealthVerdict.NetworkDown"/>.</param>
+    public HealthMonitor(Func<HealthProbe> probe, Func<ProbeSuite> gateSuite, IpReachability? ip = null)
     {
         _probe = probe ?? throw new ArgumentNullException(nameof(probe));
         _gateSuite = gateSuite ?? throw new ArgumentNullException(nameof(gateSuite));
+        _ip = ip;
     }
 
     /// <summary>Confirmed failures in a row so far.</summary>
@@ -56,10 +65,14 @@ public sealed class HealthMonitor
         }
 
         var gate = await _gateSuite().PopularOnly().RunAsync(1, ct).ConfigureAwait(false);
-        if (!ConnectivityGate.IsOnline(gate))
+        switch (await ConnectivityGate.ClassifyAsync(gate, _ip, ct).ConfigureAwait(false))
         {
-            Reset();
-            return HealthVerdict.NetworkDown;
+            case NetworkCondition.Offline:
+                Reset();
+                return HealthVerdict.NetworkDown;
+            case NetworkCondition.SystemDnsBroken:
+                Reset();
+                return HealthVerdict.SystemDnsBroken;
         }
 
         if (cheap.Gateway.Ok)

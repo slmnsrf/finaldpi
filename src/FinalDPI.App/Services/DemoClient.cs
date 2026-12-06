@@ -30,6 +30,7 @@ public enum DemoScenario
     RestartRequired,
     ResolverFailed,
     EngineFailed,
+    SystemDnsBroken,
 }
 
 /// <summary>
@@ -177,6 +178,7 @@ public sealed class DemoClient : IFinalDpiClient, IServiceHost
             DemoScenario.RestartRequired => Attention(AttentionReason.RestartRequired),
             DemoScenario.ResolverFailed => Attention(AttentionReason.ResolverFailed) with { Dns = new DnsSummary(DnsChoice.Automatic, DnsChoice.Keep) },
             DemoScenario.EngineFailed => Attention(AttentionReason.EngineFailed),
+            DemoScenario.SystemDnsBroken => Attention(AttentionReason.SystemDnsBroken) with { Method = null, Dns = new DnsSummary(DnsChoice.Keep, DnsChoice.Keep) },
             _ => BaseStatus(MainState.Working),
         };
 
@@ -325,7 +327,15 @@ public sealed class DemoClient : IFinalDpiClient, IServiceHost
             DnsChoice.Automatic => DnsChoice.Cloudflare,
             _ => choice,
         };
-        Publish(_status with { Dns = new DnsSummary(choice, effective, choice == DnsChoice.Custom ? custom?.Trim() : null) });
+        var next = _status with { Dns = new DnsSummary(choice, effective, choice == DnsChoice.Custom ? custom?.Trim() : null) };
+        if (next is { State: MainState.NeedsAttention, Attention: AttentionReason.SystemDnsBroken } && effective != DnsChoice.Keep)
+        {
+            // Encrypted DNS fixed the lookups: the attention is over and the first search can start.
+            _scenario = DemoScenario.FirstRun;
+            next = next with { State = MainState.FirstRun, Attention = null };
+        }
+
+        Publish(next);
         return Task.CompletedTask;
     }
 
