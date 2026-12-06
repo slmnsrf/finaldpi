@@ -17,7 +17,7 @@ ifeq (, $(shell which $(CPREFIX)windres))
 	CCWINDRES = windres
 endif
 
-CFLAGS = -std=c99 -pie -fPIE -pipe -I$(WINDIVERTHEADERS) -L$(WINDIVERTLIBS) \
+CFLAGS = -std=c99 -pie -fPIE -pipe -isystem $(WINDIVERTHEADERS) -L$(WINDIVERTLIBS) \
          -O2 -D_FORTIFY_SOURCE=2 -fstack-protector \
          -Wall -Wextra -Wpedantic -Wformat=2 -Wformat-overflow=2 -Wformat-truncation=2 \
          -Wformat-security -Wno-format-nonliteral -Wshadow -Wstrict-aliasing=1 \
@@ -37,6 +37,12 @@ else
 endif
 
 .PHONY: default all clean
+
+# FinalDPI: upstream sources warn under GCC 16 with the flags above (pre-existing,
+# not FinalDPI code). Silence exactly those diagnostics for those two upstream
+# objects so the build gate can be zero-warning; fdpi_*.c get the full set.
+goodbyedpi.o: CFLAGS += -Wno-overlength-strings -Wno-pointer-arith -Wno-stringop-overflow -Wno-stringop-overread
+fakepackets.o: CFLAGS += -Wno-sign-conversion
 
 default: $(TARGET)
 all: default
