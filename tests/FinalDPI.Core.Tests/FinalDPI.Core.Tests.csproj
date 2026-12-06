@@ -16,4 +16,8 @@
     <ProjectReference Include="..\..\src\FinalDPI.Core\FinalDPI.Core.csproj" />
     <ProjectReference Include="..\..\src\FinalDPI.Service\FinalDPI.Service.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The app is a WPF WinExe; its WPF-free pipe client is compiled in directly for the in-process pipe tests. -->
+    <Compile Include="..\..\src\FinalDPI.App\Services\PipeClient.cs" Link="Linked\PipeClient.cs" />
+  </ItemGroup>
 </Project>
