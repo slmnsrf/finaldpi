@@ -1,0 +1,8 @@
+# build outputs (FinalDPI)
+*.o
+utils/*.o
+goodbyedpi.exe
+bin/
+tests/*.o
+tests/*.exe
+tests/tmp/
