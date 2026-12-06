@@ -68,6 +68,30 @@ public static class Scorer
     public static bool HasRedirectedDns(SuiteReport report)
         => report.Summaries.Any(s => s.Kind == ProbeKind.Dns && s.Group != TargetGroup.Popular && !s.Ok && s.Failure == ProbeFailures.Poisoned);
 
+    /// <summary>
+    /// DNS blocking evidence for the Automatic policy: a redirected answer, or (field finding, Türk Telekom) a target
+    /// name that does not resolve at all (timeout, NXDOMAIN, failure) while that same site is unreachable. A slow
+    /// lookup for a site that still connects is not evidence. Popular sites never count (the gate already passed).
+    /// </summary>
+    public static bool HasDnsBlocking(SuiteReport report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        foreach (var s in report.Summaries)
+        {
+            if (s.Kind != ProbeKind.Dns || s.Group == TargetGroup.Popular || s.Ok)
+                continue;
+            if (s.Failure == ProbeFailures.Poisoned)
+                return true;
+            if (s.Failure is not (ProbeFailures.DnsTimeout or ProbeFailures.DnsNxDomain or ProbeFailures.DnsFailed))
+                continue;
+            var host = s.Target.StartsWith("dns:", StringComparison.Ordinal) ? s.Target[4..] : s.Target;
+            if (report.Summaries.Any(r => r.Kind == ProbeKind.Reachability && !r.Ok && string.Equals(r.Target, host, StringComparison.OrdinalIgnoreCase)))
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>Required reachability targets that are OK (+ user targets OK), for partial results and ranking.</summary>
     public static int OkTargets(SuiteReport report)
         => report.Summaries.Count(s => s.Kind == ProbeKind.Reachability && s.Group != TargetGroup.Popular && s.Ok);

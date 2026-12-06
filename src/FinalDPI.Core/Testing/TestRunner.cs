@@ -287,8 +287,8 @@ public sealed class TestRunner
         {
             if (!MayChangeDns)
                 return;
-            if (!Scorer.HasRedirectedDns(_baseline!))
-                return; // a resolver timeout is not redirection evidence
+            if (!Scorer.HasDnsBlocking(_baseline!))
+                return; // a slow lookup for a site that still connects is not blocking evidence
 
             await SwitchDnsAndRebaselineAsync().ConfigureAwait(false);
         }

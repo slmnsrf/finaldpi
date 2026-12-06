@@ -13,6 +13,36 @@ public class ScorerAndReadinessTests
         => new(g, k, new ProbeResult(target, ok, ok ? TimeSpan.FromMilliseconds(20) : null, ok ? null : failure ?? ProbeFailures.TlsReset));
 
     [Fact]
+    public void DnsBlocking_TargetLookupDroppedAndSiteUnreachable_Counts()
+    {
+        // Field report (friend's PC, Türk Telekom): discord.com lookup times out, everything else resolves.
+        var dropped = new SuiteReport([
+            R(TargetGroup.Discord, ProbeKind.Reachability, "discord.com", false, ProbeFailures.Timeout),
+            R(TargetGroup.Discord, ProbeKind.Dns, "dns:discord.com", false, ProbeFailures.DnsTimeout),
+            R(TargetGroup.Discord, ProbeKind.Reachability, "cdn.discordapp.com", true),
+            R(TargetGroup.Discord, ProbeKind.Dns, "dns:cdn.discordapp.com", true),
+            R(TargetGroup.Popular, ProbeKind.Reachability, "www.google.com", true),
+        ]);
+        var nx = new SuiteReport([
+            R(TargetGroup.Roblox, ProbeKind.Reachability, "www.roblox.com", false, ProbeFailures.DnsFailed),
+            R(TargetGroup.Roblox, ProbeKind.Dns, "dns:www.roblox.com", false, ProbeFailures.DnsNxDomain),
+        ]);
+        var slowButReachable = new SuiteReport([
+            R(TargetGroup.Discord, ProbeKind.Reachability, "discord.com", true),
+            R(TargetGroup.Discord, ProbeKind.Dns, "dns:discord.com", false, ProbeFailures.DnsTimeout),
+        ]);
+        var popularOnly = new SuiteReport([
+            R(TargetGroup.Popular, ProbeKind.Reachability, "x.com", false, ProbeFailures.Timeout),
+            R(TargetGroup.Popular, ProbeKind.Dns, "dns:x.com", false, ProbeFailures.DnsTimeout),
+        ]);
+
+        Assert.True(Scorer.HasDnsBlocking(dropped));
+        Assert.True(Scorer.HasDnsBlocking(nx));
+        Assert.False(Scorer.HasDnsBlocking(slowButReachable));
+        Assert.False(Scorer.HasDnsBlocking(popularOnly));
+    }
+
+    [Fact]
     public void TargetsPass_DnsTimeoutAlone_DoesNotFail_ButRedirectDoes()
     {
         var timeout = new SuiteReport([
