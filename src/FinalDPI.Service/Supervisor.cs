@@ -89,7 +89,7 @@ public sealed partial class Supervisor : IPipeHandler, IHostedService, IAsyncDis
         _listStore = new ListStore(deps.Paths.DataDir, _clock);
         _writer = new GenerationWriter(deps.Paths.ListsDir);
         _marks = new MarkStore(deps.Paths.DataDir);
-        _guard = new WinDivertGuard(deps.Services, _clock, deps.GuardTimeout, isOwnDriver: deps.IsOwnDriver);
+        _guard = new WinDivertGuard(deps.Services, _clock, deps.GuardTimeout, isOwnDriver: deps.IsOwnDriver, consumersRunning: deps.WinDivertConsumersRunning);
         _tools = new OtherToolsCoordinator(
             new OtherToolsDetector(deps.Services, _guard, _clock), deps.Services, _guard, deps.Dns, deps.DnsAdapters, deps.Paths.DataDir, _clock, _log);
         _dnsStep = new ServiceDnsStep(deps.Dns, () => _settings.DnsCustom);

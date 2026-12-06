@@ -49,6 +49,43 @@ public class WinDivertGuardTests
     }
 
     [Fact]
+    public async Task Guard_ForeignIdleDriver_IsUnloadedWhenNoConsumerRuns()
+    {
+        // Field finding (friend's PC): GoodbyeDPI stopped, its WinDivert driver stays loaded.
+        _sc.Set("WinDivert", ServiceState.Running);
+
+        var result = await new WinDivertGuard(_sc, _clock, isOwnDriver: () => false, consumersRunning: () => false)
+            .EnsureStoppedAsync(CancellationToken.None);
+
+        Assert.Equal(GuardResult.Ready, result);
+        Assert.Equal(["stop:WinDivert"], _sc.Calls);
+    }
+
+    [Fact]
+    public async Task Guard_ForeignDriver_ConsumerStillRunning_IsNeverStopped()
+    {
+        _sc.Set("WinDivert", ServiceState.Running);
+
+        var result = await new WinDivertGuard(_sc, _clock, isOwnDriver: () => false, consumersRunning: () => true)
+            .EnsureStoppedAsync(CancellationToken.None);
+
+        Assert.Equal(GuardResult.StillRunning, result);
+        Assert.Empty(_sc.Calls);
+    }
+
+    [Fact]
+    public async Task Guard_IdleDriverStopRefused_ReportsStillRunning()
+    {
+        _sc.Set("WinDivert", ServiceState.Running);
+        _sc.FailStop.Add("WinDivert");
+
+        var result = await new WinDivertGuard(_sc, _clock, consumersRunning: () => false).EnsureStoppedAsync(CancellationToken.None);
+
+        Assert.Equal(GuardResult.StillRunning, result);
+        Assert.Single(_sc.Calls); // asked once, not in a loop
+    }
+
+    [Fact]
     public async Task Guard_StopsWithinTimeout()
     {
         _sc.Script("WinDivert", t => t < TimeSpan.FromSeconds(2) ? ServiceState.StopPending : ServiceState.Stopped);

@@ -101,6 +101,7 @@ internal static class ServiceHost
             Probes = new StandardProbeFactory(SinkholeSet.Load(Path.Combine(paths.PresetsDir, "sinkholes.json"))),
             Services = sc,
             IsOwnDriver = () => sc.IsDriverFrom(WinDivertGuard.DefaultDriverServiceName, AppContext.BaseDirectory),
+            WinDivertConsumersRunning = () => WinDivertConsumers.AnyRunning(AppContext.BaseDirectory),
             Candidates = PresetCatalog.Load(paths.PresetsDir).All,
             Dns = sp.GetRequiredService<DnsManager>(),
             DnsAdapters = new NetshDnsAdapterApi(new CommandRunner()),

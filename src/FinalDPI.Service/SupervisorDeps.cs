@@ -58,6 +58,9 @@ public sealed class SupervisorDeps
     /// <summary>True when the loaded WinDivert driver is FinalDPI's own copy (see <see cref="WinDivertGuard"/>).</summary>
     public Func<bool>? IsOwnDriver { get; init; }
 
+    /// <summary>True while a WinDivert program other than ours runs; false lets the guard unload an idle driver.</summary>
+    public Func<bool>? WinDivertConsumersRunning { get; init; }
+
     /// <summary>How long the fork has to acknowledge a list generation (A5).</summary>
     public TimeSpan ListsAckTimeout { get; init; } = TimeSpan.FromSeconds(5);
 
