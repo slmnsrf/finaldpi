@@ -93,12 +93,14 @@ internal static class ServiceHost
 
         var resolver = sp.GetRequiredService<DnscryptResolverHost>();
         var isp = new IspDetector(http, AsnMapper.Load(paths.PresetsDir));
+        var sc = new ScServiceControl();
         supervisor = new Supervisor(new SupervisorDeps
         {
             Paths = paths,
             Engines = k => k == EngineKind.GoodbyeDpi ? goodbye : zapret,
             Probes = new StandardProbeFactory(SinkholeSet.Load(Path.Combine(paths.PresetsDir, "sinkholes.json"))),
-            Services = new ScServiceControl(),
+            Services = sc,
+            IsOwnDriver = () => sc.IsDriverFrom(WinDivertGuard.DefaultDriverServiceName, AppContext.BaseDirectory),
             Candidates = PresetCatalog.Load(paths.PresetsDir).All,
             Dns = sp.GetRequiredService<DnsManager>(),
             DnsAdapters = new NetshDnsAdapterApi(new CommandRunner()),

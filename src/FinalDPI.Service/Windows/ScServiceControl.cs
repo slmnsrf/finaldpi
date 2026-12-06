@@ -56,6 +56,14 @@ public sealed partial class ScServiceControl : IServiceControl
         }
     }
 
+    /// <summary>True when the service's binary lives under <paramref name="directory"/> (e.g. our own WinDivert64.sys).</summary>
+    public bool IsDriverFrom(string name, string directory)
+    {
+        Validate(name);
+        var o = _runSc(["qc", name]);
+        return o.ExitCode == 0 && ScOutputParser.ParseBinaryPath(o.Text) is { } path && ScOutputParser.IsUnder(path, directory);
+    }
+
     public void Stop(string name)
     {
         Validate(name);
@@ -131,6 +139,29 @@ public static partial class ScOutputParser
 {
     public const int ErrorServiceDoesNotExist = 1060;
     public const int ErrorServiceMarkedForDelete = 1072;
+
+    /// <summary>BINARY_PATH_NAME from <c>sc qc</c>, without a leading <c>\??\</c> and quotes; null if missing.</summary>
+    public static string? ParseBinaryPath(string? output)
+    {
+        foreach (var raw in (output ?? "").Split('\n'))
+        {
+            var line = raw.Trim();
+            if (!line.StartsWith("BINARY_PATH_NAME", StringComparison.OrdinalIgnoreCase)) continue;
+            var colon = line.IndexOf(':');
+            if (colon < 0) return null;
+            var path = line[(colon + 1)..].Trim().Trim('"');
+            if (path.StartsWith(@"\??\", StringComparison.Ordinal)) path = path[4..];
+            return path.Length == 0 ? null : path;
+        }
+
+        return null;
+    }
+
+    public static bool IsUnder(string path, string directory)
+    {
+        var dir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)) + Path.DirectorySeparatorChar;
+        return Path.GetFullPath(path).StartsWith(dir, StringComparison.OrdinalIgnoreCase);
+    }
 
     public static ServiceState ParseQuery(int exitCode, string output)
     {

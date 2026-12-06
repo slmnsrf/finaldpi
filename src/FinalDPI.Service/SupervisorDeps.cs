@@ -55,6 +55,9 @@ public sealed class SupervisorDeps
     /// <summary>WinDivert guard timeout (default 10 s).</summary>
     public TimeSpan? GuardTimeout { get; init; }
 
+    /// <summary>True when the loaded WinDivert driver is FinalDPI's own copy (see <see cref="WinDivertGuard"/>).</summary>
+    public Func<bool>? IsOwnDriver { get; init; }
+
     /// <summary>How long the fork has to acknowledge a list generation (A5).</summary>
     public TimeSpan ListsAckTimeout { get; init; } = TimeSpan.FromSeconds(5);
 

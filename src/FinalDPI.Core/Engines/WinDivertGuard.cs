@@ -27,12 +27,18 @@ public sealed class WinDivertGuard
     private readonly IServiceControl _sc;
     private readonly TimeProvider _clock;
     private readonly TimeSpan _timeout;
+    private readonly Func<bool>? _isOwnDriver;
 
-    public WinDivertGuard(IServiceControl sc, TimeProvider clock, TimeSpan? timeout = null, string driverServiceName = DefaultDriverServiceName)
+    /// <param name="isOwnDriver">
+    /// True when the loaded driver is FinalDPI's own copy (field finding: WinDivert stays loaded after our engine exits,
+    /// so a running driver is not by itself a sign of another tool). Same binary, same version: our engines may share it.
+    /// </param>
+    public WinDivertGuard(IServiceControl sc, TimeProvider clock, TimeSpan? timeout = null, string driverServiceName = DefaultDriverServiceName, Func<bool>? isOwnDriver = null)
     {
         _sc = sc ?? throw new ArgumentNullException(nameof(sc));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _timeout = timeout ?? DefaultTimeout;
+        _isOwnDriver = isOwnDriver;
         ArgumentException.ThrowIfNullOrWhiteSpace(driverServiceName);
         DriverServiceName = driverServiceName;
     }
@@ -47,6 +53,11 @@ public sealed class WinDivertGuard
             ct.ThrowIfCancellationRequested();
             var state = _sc.Query(DriverServiceName);
             if (state is ServiceState.Absent or ServiceState.Stopped)
+            {
+                return GuardResult.Ready;
+            }
+
+            if (state is ServiceState.Running && _isOwnDriver?.Invoke() == true)
             {
                 return GuardResult.Ready;
             }

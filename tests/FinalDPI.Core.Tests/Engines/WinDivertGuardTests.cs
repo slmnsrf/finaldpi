@@ -27,6 +27,28 @@ public class WinDivertGuardTests
     }
 
     [Fact]
+    public async Task Guard_OwnDriverStillLoaded_IsReadyAtOnce()
+    {
+        // Field finding: WinDivert stays loaded after FinalDPI's own engine exits.
+        _sc.Set("WinDivert", ServiceState.Running);
+
+        var result = await new WinDivertGuard(_sc, _clock, isOwnDriver: () => true).EnsureStoppedAsync(CancellationToken.None);
+
+        Assert.Equal(GuardResult.Ready, result);
+        Assert.Equal(TimeSpan.Zero, _clock.Elapsed);
+    }
+
+    [Fact]
+    public async Task Guard_ForeignDriverLoaded_StillRunning()
+    {
+        _sc.Set("WinDivert", ServiceState.Running);
+
+        var result = await new WinDivertGuard(_sc, _clock, isOwnDriver: () => false).EnsureStoppedAsync(CancellationToken.None);
+
+        Assert.Equal(GuardResult.StillRunning, result);
+    }
+
+    [Fact]
     public async Task Guard_StopsWithinTimeout()
     {
         _sc.Script("WinDivert", t => t < TimeSpan.FromSeconds(2) ? ServiceState.StopPending : ServiceState.Stopped);
