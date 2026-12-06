@@ -1,0 +1,19 @@
+{
+  // ASN -> ISP profile. Checked before the organisation-name keywords in AsnMapper.
+  // Each row verified on 2026-12-06 against RIPEstat as-overview
+  // (https://stat.ripe.net/data/as-overview/data.json?resource=AS<n>); "holder" is the RIPEstat holder string.
+  // PeeringDB (https://www.peeringdb.com/api/net?asn=<n>) cross-check noted where a record exists.
+  // Not mapped on purpose: AS12735 TurkNet, AS34296 Millenicom (no FinalDPI profile; they fall back to Unknown).
+  "asns": [
+    { "asn": 9121,  "isp": "TurkTelekom",   "holder": "TTNet Turk Telekomunikasyon Anonim Sirketi", "peeringdb": "Turk Telekom" },
+    { "asn": 47331, "isp": "TurkTelekom",   "holder": "TTNET TTNet A.S.", "peeringdb": null },
+    { "asn": 34984, "isp": "Superonline",   "holder": "TELLCOM-AS Superonline Iletisim Hizmetleri A.S.", "peeringdb": "Superonline (Turkcell Superonline)" },
+    { "asn": 15924, "isp": "Vodafone",      "holder": "BORUSANTELEKOM-AS Vodafone Net Iletisim Hizmetler AS", "peeringdb": "VODAFONE NET ILETISIM HIZMETLERI AS15924" },
+    { "asn": 8386,  "isp": "Vodafone",      "holder": "KOCNET Vodafone Net Iletisim Hizmetler AS", "peeringdb": "VODAFONE NET ILETISIM HIZMETLERI AS8386" },
+    { "asn": 47524, "isp": "Kablonet",      "holder": "AS-TURKSAT Turksat Uydu Haberlesme Kablo TV ve Isletme A.S.", "peeringdb": "TURKSAT (Cable/DSL/ISP)" },
+    { "asn": 20978, "isp": "TelekomMobil",  "holder": "TT_Mobil TT Mobil Iletisim Hizmetleri A.S", "peeringdb": null },
+    { "asn": 16135, "isp": "TurkcellMobil", "holder": "TURKCELL-AS TURKCELL ILETISIM HIZMETLERI A.S.", "peeringdb": "TURKCELL" },
+    // Vodafone Telekomunikasyon A.S. is the mobile licensee; fixed-line Vodafone Net uses AS15924/AS8386.
+    { "asn": 15897, "isp": "VodafoneMobil", "holder": "VodafoneTurkey Vodafone Telekomunikasyon A.S.", "peeringdb": null }
+  ]
+}

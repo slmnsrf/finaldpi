@@ -1,0 +1,51 @@
+<UserControl x:Class="FinalDPI.App.Views.AddFieldView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:FinalDPI.App.Views"
+             xmlns:l="clr-namespace:FinalDPI.App.Localization"
+             x:Name="Self" Focusable="False" IsTabStop="False">
+    <UserControl.Resources>
+        <v:BoolToVisibility x:Key="Vis" />
+        <v:InvalidTag x:Key="Invalid" />
+    </UserControl.Resources>
+    <StackPanel>
+        <!-- Field (review #9): outline + TextSecondary bottom edge + 2 DIP focus ring; Ekle inside, 40 DIP high -->
+        <ContentControl Style="{StaticResource FieldBox}" Tag="{Binding IsInvalid, Converter={StaticResource Invalid}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Margin="0,-1,-1,-1" MinHeight="40" VerticalAlignment="Center"
+                        Command="{Binding AddCommand}" Content="{Binding [Sites.Add], Source={x:Static l:Loc.Instance}}"
+                        AutomationProperties.HelpText="{Binding FieldName, ElementName=Self}" />
+                <Grid>
+                    <v:SilentText Text="{Binding [Sites.Placeholder], Source={x:Static l:Loc.Instance}}" Style="{StaticResource Type.Body}"
+                               Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Top" Margin="2,10,0,10" IsHitTestVisible="False"
+                               x:Name="Placeholder" />
+                    <TextBox x:Name="Input" Style="{StaticResource FieldText}" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120" Margin="0,10" VerticalScrollBarVisibility="Auto"
+                             AutomationProperties.Name="{Binding FieldName, ElementName=Self}" PreviewKeyDown="OnKeyDown"
+                             TextChanged="OnTextChanged" />
+                </Grid>
+            </DockPanel>
+        </ContentControl>
+
+        <!-- Result: announced without moving focus (review #6) -->
+        <Grid Margin="0,8,0,0" Visibility="{Binding HasFeedback, Converter={StaticResource Vis}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Path Width="10" Height="10" Margin="0,3,6,0" VerticalAlignment="Top" Stretch="Uniform" Data="M6,0.5 L12,11.5 L0,11.5 Z"
+                  Fill="{DynamicResource Brush.StatusWarn}" Visibility="{Binding FeedbackIsWarning, Converter={StaticResource Vis}}" />
+            <TextBlock x:Name="Feedback" Grid.Column="1" Text="{Binding Feedback}" v:LiveRegion.IsLive="True">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource Type.Caption}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding FeedbackIsWarning}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource Brush.StatusWarn}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+    </StackPanel>
+</UserControl>

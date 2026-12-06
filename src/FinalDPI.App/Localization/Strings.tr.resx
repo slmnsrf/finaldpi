@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="App.Name" xml:space="preserve"><value>FinalDPI</value></data>
+  <data name="Footer.TryAnother" xml:space="preserve"><value>Sorun mu var? Başka yöntem dene</value></data>
+  <data name="Footer.Searching" xml:space="preserve"><value>Arama sürüyor · İptal</value></data>
+  <data name="Nav.Sites" xml:space="preserve"><value>Siteler</value></data>
+  <data name="Nav.Details" xml:space="preserve"><value>Ayrıntılar</value></data>
+  <data name="Sheet.Done" xml:space="preserve"><value>Bitti</value></data>
+  <data name="FirstRun.Headline" xml:space="preserve"><value>Bağlantını kontrol edelim</value></data>
+  <data name="FirstRun.Lede" xml:space="preserve"><value>FinalDPI, Discord ve Roblox için uygun yöntemi otomatik bulur.</value></data>
+  <data name="FirstRun.Start" xml:space="preserve"><value>Başlat</value></data>
+  <data name="Testing.Headline" xml:space="preserve"><value>Uygun yöntem aranıyor</value></data>
+  <data name="Testing.Step.Preparing" xml:space="preserve"><value>Hazırlanıyor…</value></data>
+  <data name="Testing.Step.Network" xml:space="preserve"><value>İnternet bağlantısı kontrol ediliyor…</value></data>
+  <data name="Testing.Step.Discord" xml:space="preserve"><value>Discord'a bağlanılıyor…</value></data>
+  <data name="Testing.Step.Roblox" xml:space="preserve"><value>Roblox sitesine bağlanılıyor…</value></data>
+  <data name="Testing.Step.Speed" xml:space="preserve"><value>Diğer sitelerin hızı ölçülüyor…</value></data>
+  <data name="Testing.Step.Dns" xml:space="preserve"><value>Güvenli DNS deneniyor…</value></data>
+  <data name="Testing.Step.Restoring" xml:space="preserve"><value>Önceki bağlantı geri yükleniyor…</value></data>
+  <data name="Testing.Row.Discord" xml:space="preserve"><value>Discord</value></data>
+  <data name="Testing.Row.Roblox" xml:space="preserve"><value>Roblox sitesi</value></data>
+  <data name="Testing.Row.Others" xml:space="preserve"><value>Diğer sitelerin hızı</value></data>
+  <data name="Testing.Cancel" xml:space="preserve"><value>İptal</value></data>
+  <data name="Working.Headline" xml:space="preserve"><value>Bağlantı hazır</value></data>
+  <data name="Working.Lede.DiscordRoblox" xml:space="preserve"><value>Discord'a ve Roblox sitesine erişilebiliyor.</value></data>
+  <data name="Working.Lede.Discord" xml:space="preserve"><value>Discord'a erişilebiliyor.</value></data>
+  <data name="Working.Lede.Roblox" xml:space="preserve"><value>Roblox sitesine erişilebiliyor.</value></data>
+  <data name="Working.Lede.Sites" xml:space="preserve"><value>Seçtiğin sitelere erişilebiliyor.</value></data>
+  <data name="Voice.Row" xml:space="preserve"><value>Discord'da ses henüz kontrol edilmedi.</value></data>
+  <data name="Voice.Check" xml:space="preserve"><value>Sesi kontrol et</value></data>
+  <data name="Voice.Headline" xml:space="preserve"><value>Discord'da bir ses kanalına katıl.</value></data>
+  <data name="Voice.Lede" xml:space="preserve"><value>Karşı tarafı duyuyor musun? Karşı taraf da seni duyuyor mu?</value></data>
+  <data name="Voice.Yes" xml:space="preserve"><value>Evet, ikisi de</value></data>
+  <data name="Voice.No" xml:space="preserve"><value>Ses çalışmıyor</value></data>
+  <data name="Voice.Later" xml:space="preserve"><value>Daha sonra</value></data>
+  <data name="NothingToFix.Headline" xml:space="preserve"><value>Bu ağda ek yönteme gerek yok</value></data>
+  <data name="NothingToFix.Lede" xml:space="preserve"><value>Discord'a ve Roblox sitesine FinalDPI olmadan erişilebiliyor.</value></data>
+  <data name="Paused.Headline" xml:space="preserve"><value>Saat {0}{1} kadar duraklatıldı</value></data>
+  <data name="Paused.Lede" xml:space="preserve"><value>Bu sürede FinalDPI hiçbir bağlantıya dokunmuyor.</value></data>
+  <data name="Paused.Resume" xml:space="preserve"><value>Şimdi devam et</value></data>
+  <data name="Exhausted.Headline" xml:space="preserve"><value>Bu ağda denenecek başka yöntem kalmadı</value></data>
+  <data name="Exhausted.Lede" xml:space="preserve"><value>Yeniden denersen bu ağdaki yöntemler baştan kontrol edilir.</value></data>
+  <data name="Exhausted.Retry" xml:space="preserve"><value>Bu ağdaki yöntemleri yeniden dene</value></data>
+  <data name="Failed.Headline" xml:space="preserve"><value>Denenen yöntemler bağlantıyı düzeltemedi</value></data>
+  <data name="Failed.Retry" xml:space="preserve"><value>Tekrar dene</value></data>
+  <data name="Offline.Headline" xml:space="preserve"><value>İnternet bağlantısı yok gibi</value></data>
+  <data name="Offline.Lede" xml:space="preserve"><value>Bağlanınca tekrar deneyeceğiz.</value></data>
+  <data name="Attention.ServiceUnreachable" xml:space="preserve"><value>FinalDPI hizmetine ulaşılamıyor</value></data>
+  <data name="Attention.ServiceUnreachable.Lede" xml:space="preserve"><value>Hizmet durmuş. Başlatmak için yönetici izni gerekiyor.</value></data>
+  <data name="Attention.StartService" xml:space="preserve"><value>Hizmeti başlat</value></data>
+  <data name="Attention.RestartRequired" xml:space="preserve"><value>Bilgisayarı yeniden başlatın</value></data>
+  <data name="Attention.RestartRequired.Lede" xml:space="preserve"><value>Ağ sürücüsü takıldı. Yeniden başlatınca düzelir.</value></data>
+  <data name="Attention.OtherToolRunning" xml:space="preserve"><value>Başka bir bağlantı aracı çalışıyor</value></data>
+  <data name="Attention.OtherToolRunning.Lede" xml:space="preserve"><value>FinalDPI'nin çalışması için onu geçici olarak durdurmak gerekiyor.</value></data>
+  <data name="Attention.StopOtherTool" xml:space="preserve"><value>Mevcut bağlantı aracını geçici olarak durdur</value></data>
+  <data name="Attention.EngineFailed" xml:space="preserve"><value>Yöntem çalışmayı durdurdu</value></data>
+  <data name="Attention.ResolverFailed" xml:space="preserve"><value>Güvenli DNS başlatılamadı</value></data>
+  <data name="Attention.ResolverFailed.Lede" xml:space="preserve"><value>Kendi DNS ayarların geri yüklendi.</value></data>
+  <data name="Attention.SystemDnsBroken" xml:space="preserve"><value>Bu bilgisayarın DNS ayarı çalışmıyor.</value></data>
+  <data name="Attention.SystemDnsBroken.Lede" xml:space="preserve"><value>DNS değişikliği bu bilgisayardaki tüm siteleri etkiler.</value></data>
+  <data name="Attention.SystemDnsBroken.Action" xml:space="preserve"><value>Şifreli DNS'i aç</value></data>
+  <data name="Sites.Title" xml:space="preserve"><value>Siteler</value></data>
+  <data name="Sites.Groups" xml:space="preserve"><value>Site grupları</value></data>
+  <data name="Sites.Group.Discord" xml:space="preserve"><value>Discord</value></data>
+  <data name="Sites.Group.Roblox" xml:space="preserve"><value>Roblox</value></data>
+  <data name="Sites.Group.Adult" xml:space="preserve"><value>Yetişkinlere yönelik siteler</value></data>
+  <data name="Sites.Group.Count" xml:space="preserve"><value>{0} site</value></data>
+  <data name="Sites.Mine" xml:space="preserve"><value>Sitelerim</value></data>
+  <data name="Sites.AutoAdded" xml:space="preserve"><value>Otomatik eklenenler</value></data>
+  <data name="Sites.AutoAdd.Switch" xml:space="preserve"><value>Açılmayan siteleri otomatik ekle</value></data>
+  <data name="Sites.AutoAdd.Caption" xml:space="preserve"><value>Engel yüzünden 3 kez üst üste açılmayan siteler listene eklenir.</value></data>
+  <data name="Sites.AddedOn" xml:space="preserve"><value>{0}{1} eklendi</value></data>
+  <data name="Sites.MoveToWhitelist" xml:space="preserve"><value>Asla dokunma'ya taşı</value></data>
+  <data name="Sites.Whitelist" xml:space="preserve"><value>Asla dokunma</value></data>
+  <data name="Sites.Whitelist.Caption" xml:space="preserve"><value>Buradaki siteler diğer tüm listelerden önceliklidir.</value></data>
+  <data name="Sites.Placeholder" xml:space="preserve"><value>Alan adı, adres veya IP</value></data>
+  <data name="Sites.Add" xml:space="preserve"><value>Ekle</value></data>
+  <data name="Sites.Remove" xml:space="preserve"><value>Kaldır</value></data>
+  <data name="Sites.Applying" xml:space="preserve"><value>Uygulanıyor…</value></data>
+  <data name="Sites.Applied" xml:space="preserve"><value>Uygulandı</value></data>
+  <data name="Sites.Saved" xml:space="preserve"><value>Kaydedildi</value></data>
+  <data name="Sites.ApplyFailed" xml:space="preserve"><value>Değişiklik uygulanamadı. Önceki liste kullanılıyor.</value></data>
+  <data name="Sites.PasteResult" xml:space="preserve"><value>{0} site eklendi · {1} satır düzeltilmeli</value></data>
+  <data name="Sites.ParentWhitelisted" xml:space="preserve"><value>Eklenmedi · üst alan adı Asla dokunma listesinde.</value></data>
+  <data name="Sites.Error.Empty" xml:space="preserve"><value>Boş satır.</value></data>
+  <data name="Sites.Error.NotADomainOrIp" xml:space="preserve"><value>Alandaki satır geçerli bir alan adı değil.</value></data>
+  <data name="Sites.Error.BareTopLevelDomain" xml:space="preserve"><value>Tek başına uzantı eklenemez (ör. com).</value></data>
+  <data name="Sites.Error.TooBroad" xml:space="preserve"><value>Bu aralık çok geniş.</value></data>
+  <data name="Sites.Error.Localhost" xml:space="preserve"><value>Yerel adresler eklenemez.</value></data>
+  <data name="Sites.Error.TooLong" xml:space="preserve"><value>Alan adı çok uzun.</value></data>
+  <data name="Details.Title" xml:space="preserve"><value>Ayrıntılar</value></data>
+  <data name="Details.Network" xml:space="preserve"><value>Ağ</value></data>
+  <data name="Details.Method" xml:space="preserve"><value>Yöntem</value></data>
+  <data name="Details.Dns" xml:space="preserve"><value>DNS</value></data>
+  <data name="Details.Dns.Now" xml:space="preserve"><value>Şu an: {0}</value></data>
+  <data name="Details.Dns.Caption" xml:space="preserve"><value>DNS değişikliği bu bilgisayardaki tüm siteleri etkiler.</value></data>
+  <data name="Details.Dns.Automatic" xml:space="preserve"><value>Otomatik</value></data>
+  <data name="Details.Dns.Cloudflare" xml:space="preserve"><value>Cloudflare</value></data>
+  <data name="Details.Dns.Google" xml:space="preserve"><value>Google</value></data>
+  <data name="Details.Dns.AdGuard" xml:space="preserve"><value>AdGuard</value></data>
+  <data name="Details.Dns.Custom" xml:space="preserve"><value>Özel</value></data>
+  <data name="Details.Dns.Keep" xml:space="preserve"><value>DNS'ime dokunma</value></data>
+  <data name="Details.Dns.Encrypted" xml:space="preserve"><value>{0}, şifreli</value></data>
+  <data name="Details.Logs" xml:space="preserve"><value>Günlükleri aç</value></data>
+  <data name="Details.Diagnostics" xml:space="preserve"><value>Tanılama verilerini dışa aktar</value></data>
+  <data name="Details.Language" xml:space="preserve"><value>Dil</value></data>
+  <data name="Details.Tray" xml:space="preserve"><value>Tepsi simgesini göster</value></data>
+  <data name="Details.About" xml:space="preserve"><value>Hakkında ve lisanslar</value></data>
+  <data name="Details.Advanced" xml:space="preserve"><value>Gelişmiş</value></data>
+  <data name="Details.Isp" xml:space="preserve"><value>İnternet sağlayıcısı</value></data>
+  <data name="Details.Isp.Auto" xml:space="preserve"><value>Otomatik: {0}</value></data>
+  <data name="Details.TestMode" xml:space="preserve"><value>Test türü</value></data>
+  <data name="Details.TestMode.Quick" xml:space="preserve"><value>Hızlı</value></data>
+  <data name="Details.TestMode.Standard" xml:space="preserve"><value>Standart</value></data>
+  <data name="Details.TestMode.Full" xml:space="preserve"><value>Tam</value></data>
+  <data name="Details.Params" xml:space="preserve"><value>Yöntem parametreleri</value></data>
+  <data name="Details.Params.ReadOnly" xml:space="preserve"><value>salt okunur</value></data>
+  <data name="Details.ResetMarks" xml:space="preserve"><value>Bu ağdaki yöntem işaretlerini temizle</value></data>
+  <data name="Details.ResetMarks.Caption" xml:space="preserve"><value>Bu ağda {0} yöntem işaretli</value></data>
+  <data name="Details.RemoveOtherTools" xml:space="preserve"><value>Diğer bağlantı araçlarını kaldır</value></data>
+  <data name="Tray.Open" xml:space="preserve"><value>FinalDPI'yi aç</value></data>
+  <data name="Tray.Pause" xml:space="preserve"><value>15 dakika duraklat</value></data>
+  <data name="Tray.Resume" xml:space="preserve"><value>Şimdi devam et</value></data>
+  <data name="Tray.HideIcon" xml:space="preserve"><value>Tepsi simgesini kapat</value></data>
+  <data name="Toast.DnsOn" xml:space="preserve"><value>Güvenli DNS açıldı — sağlayıcın Discord'u yönlendiriyordu.</value></data>
+  <data name="Isp.Unknown" xml:space="preserve"><value>Bilinmiyor</value></data>
+  <data name="Isp.TurkTelekom" xml:space="preserve"><value>Türk Telekom</value></data>
+  <data name="Isp.Superonline" xml:space="preserve"><value>Superonline</value></data>
+  <data name="Isp.Vodafone" xml:space="preserve"><value>Vodafone</value></data>
+  <data name="Isp.Kablonet" xml:space="preserve"><value>Türksat Kablonet</value></data>
+  <data name="Isp.TelekomMobil" xml:space="preserve"><value>Türk Telekom Mobil</value></data>
+  <data name="Isp.TurkcellMobil" xml:space="preserve"><value>Turkcell</value></data>
+  <data name="Isp.VodafoneMobil" xml:space="preserve"><value>Vodafone Mobil</value></data>
+  <data name="Partial.Headline" xml:space="preserve"><value>Bağlantı kısmen hazır</value></data>
+  <data name="Summary.Reachable" xml:space="preserve"><value>{0} erişilebiliyor.</value></data>
+  <data name="Summary.Unreachable" xml:space="preserve"><value>{0} erişilemiyor.</value></data>
+  <data name="Summary.Discord" xml:space="preserve"><value>Discord'a</value></data>
+  <data name="Summary.Roblox" xml:space="preserve"><value>Roblox sitesine</value></data>
+  <data name="Summary.Sites" xml:space="preserve"><value>Seçtiğin sitelere</value></data>
+  <data name="Testing.Row.Done" xml:space="preserve"><value>{0}, tamamlandı</value></data>
+  <data name="Testing.Row.Running" xml:space="preserve"><value>{0}, kontrol ediliyor</value></data>
+  <data name="Testing.Row.Waiting" xml:space="preserve"><value>{0}, bekliyor</value></data>
+  <data name="Testing.Row.Failed" xml:space="preserve"><value>{0}, başarısız</value></data>
+  <data name="Attention.ServiceUnreachable.Reconnecting" xml:space="preserve"><value>Hizmete yeniden bağlanılıyor…</value></data>
+  <data name="Offline.Queued" xml:space="preserve"><value>İnternet bağlantısı gelince yeniden deneyeceğiz.</value></data>
+  <data name="Voice.Searching" xml:space="preserve"><value>Ses için başka bir yöntem aranıyor…</value></data>
+  <data name="Voice.UsePrevious" xml:space="preserve"><value>Önceki yöntemi kullan</value></data>
+  <data name="Sites.Error.DoubleDot" xml:space="preserve"><value>Alan adında art arda iki nokta olamaz.</value></data>
+  <data name="Sites.AutoAdd.CaptionOff" xml:space="preserve"><value>Yeni siteler otomatik eklenmez. Daha önce eklenen siteler listede kalır.</value></data>
+  <data name="Sites.Field.Mine" xml:space="preserve"><value>Sitelerim listesine ekle</value></data>
+  <data name="Sites.Field.Whitelist" xml:space="preserve"><value>Asla dokunma listesine ekle</value></data>
+  <data name="Sites.Search.Mine" xml:space="preserve"><value>Sitelerim listesinde ara</value></data>
+  <data name="Sites.Search.AutoAdded" xml:space="preserve"><value>Otomatik eklenenlerde ara</value></data>
+  <data name="Sites.Search.Whitelist" xml:space="preserve"><value>Asla dokunma listesinde ara</value></data>
+  <data name="Sites.RemoveNamed" xml:space="preserve"><value>{0} sitesini listeden kaldır</value></data>
+  <data name="Sites.MoveNamed" xml:space="preserve"><value>{0} sitesini Asla dokunma listesine taşı</value></data>
+  <data name="Tray.Tooltip" xml:space="preserve"><value>FinalDPI — {0}</value></data>
+  <data name="Sites.AddedCount" xml:space="preserve"><value>{0} site eklendi</value></data>
+  <data name="Sites.AddedOne" xml:space="preserve"><value>1 site eklendi</value></data>
+  <data name="Sites.AlreadyPresent" xml:space="preserve"><value>Zaten listede.</value></data>
+  <data name="Sites.LineReason" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Sites.ListsUnavailable" xml:space="preserve"><value>Listeler yüklenemedi.</value></data>
+  <data name="Sites.AutoAdded.Empty" xml:space="preserve"><value>Henüz otomatik eklenen site yok.</value></data>
+  <data name="Sites.Search.NoMatch" xml:space="preserve"><value>Eşleşen site yok.</value></data>
+  <data name="Sites.ViewerOnly" xml:space="preserve"><value>Ayarları yalnızca FinalDPI'yi kuran kullanıcı değiştirebilir.</value></data>
+  <data name="Testing.Step.Starting" xml:space="preserve"><value>Bir yöntem başlatılıyor…</value></data>
+  <data name="Testing.Step.Baseline" xml:space="preserve"><value>Bağlantı hızı ölçülüyor…</value></data>
+  <data name="Partial.Fallback" xml:space="preserve"><value>Seçtiğin sitelerin bir kısmına erişilemiyor.</value></data>
+  <data name="Summary.Unreachable.DiscordRoblox" xml:space="preserve"><value>Discord'a ve Roblox sitesine erişilemiyor.</value></data>
+  <data name="Failed.Lede.Generic" xml:space="preserve"><value>Önceki ayarlar kullanılıyor.</value></data>
+  <data name="NothingToFix.Lede.Discord" xml:space="preserve"><value>Discord'a FinalDPI olmadan erişilebiliyor.</value></data>
+  <data name="NothingToFix.Lede.Roblox" xml:space="preserve"><value>Roblox sitesine FinalDPI olmadan erişilebiliyor.</value></data>
+  <data name="NothingToFix.Lede.Sites" xml:space="preserve"><value>Seçtiğin sitelere FinalDPI olmadan erişilebiliyor.</value></data>
+  <data name="Attention.EngineFailed.Lede" xml:space="preserve"><value>Tekrar denersen uygun bir yöntem yeniden aranır.</value></data>
+  <data name="Attention.StartService.Declined" xml:space="preserve"><value>Hizmet başlatılmadı: yönetici izni verilmedi.</value></data>
+  <data name="Attention.StartService.Starting" xml:space="preserve"><value>Hizmet başlatılıyor…</value></data>
+  <data name="Details.Method.None" xml:space="preserve"><value>Gerek yok</value></data>
+  <data name="Details.Method.NotFound" xml:space="preserve"><value>Yok</value></data>
+  <data name="Details.Dns.System" xml:space="preserve"><value>Bilgisayarın kendi DNS'i</value></data>
+  <data name="Details.Dns.CustomField" xml:space="preserve"><value>Özel DNS adresi</value></data>
+  <data name="Details.Dns.CustomPlaceholder" xml:space="preserve"><value>IP adresi veya sdns://</value></data>
+  <data name="Details.Dns.CustomApply" xml:space="preserve"><value>Uygula</value></data>
+  <data name="Details.Dns.CustomInvalid" xml:space="preserve"><value>Bu DNS adresi kullanılamıyor.</value></data>
+  <data name="Details.Diagnostics.Working" xml:space="preserve"><value>Hazırlanıyor…</value></data>
+  <data name="Details.Diagnostics.Saved" xml:space="preserve"><value>Masaüstüne kaydedildi: {0}</value></data>
+  <data name="Details.Diagnostics.Failed" xml:space="preserve"><value>Dışa aktarılamadı.</value></data>
+  <data name="Details.ResetMarks.Some" xml:space="preserve"><value>Bu ağda işaretli yöntem var</value></data>
+  <data name="Details.ResetMarks.None" xml:space="preserve"><value>Bu ağda işaretli yöntem yok</value></data>
+  <data name="Details.ResetMarks.Done" xml:space="preserve"><value>Temizlendi</value></data>
+  <data name="Details.RemoveOtherTools.Found" xml:space="preserve"><value>{0} bulundu</value></data>
+  <data name="Details.Language.Tr" xml:space="preserve"><value>Türkçe</value></data>
+  <data name="Details.Language.En" xml:space="preserve"><value>English</value></data>
+  <data name="Details.Params.None" xml:space="preserve"><value>Etkin yöntem yok.</value></data>
+  <data name="About.Version" xml:space="preserve"><value>Sürüm {0}</value></data>
+  <data name="About.Missing" xml:space="preserve"><value>Lisans dosyası bulunamadı.</value></data>
+  <data name="Window.Minimize" xml:space="preserve"><value>Simge durumuna küçült</value></data>
+  <data name="Window.Close" xml:space="preserve"><value>Kapat</value></data>
+  <data name="Tray.Status.Plain" xml:space="preserve"><value>Hazırlanıyor</value></data>
+</root>

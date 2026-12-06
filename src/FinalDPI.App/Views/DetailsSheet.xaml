@@ -1,0 +1,209 @@
+<UserControl x:Class="FinalDPI.App.Views.DetailsSheet"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:FinalDPI.App.Views"
+             xmlns:l="clr-namespace:FinalDPI.App.Localization">
+    <UserControl.Resources>
+        <v:BoolToVisibility x:Key="Vis" />
+        <v:TextToVisibility x:Key="TextVis" />
+        <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource Type.Body}">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+        </Style>
+        <Style x:Key="Value" TargetType="TextBlock" BasedOn="{StaticResource Type.Body}">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" MinHeight="48" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0" Margin="24,0,12,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource Type.Title}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                       Text="{Binding [Details.Title], Source={x:Static l:Loc.Instance}}" AutomationProperties.HeadingLevel="Level1" />
+            <Button x:Name="Done" Grid.Column="1" Style="{StaticResource QuietButton}" FontWeight="SemiBold" Command="{Binding CloseSheetCommand}"
+                    Content="{Binding [Sheet.Done], Source={x:Static l:Loc.Instance}}" />
+        </Grid>
+
+        <ScrollViewer x:Name="Scroll" Grid.Row="1" Style="{StaticResource SheetScroll}">
+            <StackPanel Margin="24,8,24,24" DataContext="{Binding Details}">
+                <!-- Ağ, Yöntem, DNS (A8) -->
+                <Border Style="{StaticResource Group}">
+                    <StackPanel>
+                        <Border Style="{StaticResource Row}">
+                            <DockPanel>
+                                <TextBlock Style="{StaticResource Label}" Text="{Binding [Details.Network], Source={x:Static l:Loc.Instance}}" />
+                                <TextBlock Style="{StaticResource Value}" Text="{Binding Network}" />
+                            </DockPanel>
+                        </Border>
+                        <Rectangle Style="{StaticResource RowSeparator}" />
+                        <Border Style="{StaticResource Row}">
+                            <DockPanel>
+                                <TextBlock Style="{StaticResource Label}" Text="{Binding [Details.Method], Source={x:Static l:Loc.Instance}}" />
+                                <TextBlock Style="{StaticResource Value}" Text="{Binding Method}" />
+                            </DockPanel>
+                        </Border>
+                        <Rectangle Style="{StaticResource RowSeparator}" />
+                        <Border Style="{StaticResource Row}" MinHeight="56">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,4,12,4">
+                                    <TextBlock x:Name="DnsLabel" Style="{StaticResource Type.Body}" Text="{Binding [Details.Dns], Source={x:Static l:Loc.Instance}}" />
+                                    <TextBlock Style="{StaticResource Type.Caption}" Text="{Binding DnsNow}" />
+                                </StackPanel>
+                                <!-- Labelled ComboBox (review #7) -->
+                                <ComboBox Grid.Column="1" Style="{StaticResource ValueCombo}" ItemsSource="{Binding DnsOptions}" DisplayMemberPath="Label"
+                                          SelectedItem="{Binding SelectedDns}" IsEnabled="{Binding IsOwner}"
+                                          AutomationProperties.LabeledBy="{Binding ElementName=DnsLabel}" />
+                            </Grid>
+                        </Border>
+                        <!-- Custom DNS: validated by the service -->
+                        <StackPanel Visibility="{Binding IsCustomDns, Converter={StaticResource Vis}}">
+                            <Rectangle Style="{StaticResource RowSeparator}" />
+                            <Border Padding="12,8">
+                                <StackPanel>
+                                    <ContentControl Style="{StaticResource FieldBox}">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Margin="0,-1,-1,-1" MinHeight="40"
+                                                    Command="{Binding ApplyCustomDnsCommand}" Content="{Binding [Details.Dns.CustomApply], Source={x:Static l:Loc.Instance}}" />
+                                            <TextBox Style="{StaticResource FieldText}" Margin="0,10" Text="{Binding CustomDns, UpdateSourceTrigger=PropertyChanged}"
+                                                     AutomationProperties.Name="{Binding [Details.Dns.CustomField], Source={x:Static l:Loc.Instance}}"
+                                                     AutomationProperties.HelpText="{Binding [Details.Dns.CustomPlaceholder], Source={x:Static l:Loc.Instance}}" />
+                                        </DockPanel>
+                                    </ContentControl>
+                                    <TextBlock Margin="0,8,0,0" Style="{StaticResource Type.Caption}" Foreground="{DynamicResource Brush.StatusWarn}"
+                                               Text="{Binding CustomDnsError}" Visibility="{Binding HasCustomDnsError, Converter={StaticResource Vis}}" v:LiveRegion.IsLive="True" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <TextBlock Margin="0,8,0,0" Style="{StaticResource Type.Caption}" Text="{Binding [Details.Dns.Caption], Source={x:Static l:Loc.Instance}}" />
+
+                <!-- Logs, diagnostics, language, tray icon, about -->
+                <Border Margin="0,24,0,0" Style="{StaticResource Group}">
+                    <StackPanel>
+                        <Button Style="{StaticResource NavRow}" v:Corners.Radius="11,11,0,0" Command="{Binding OpenLogsCommand}"
+                                Content="{Binding [Details.Logs], Source={x:Static l:Loc.Instance}}" />
+                        <Rectangle Style="{StaticResource RowSeparator}" />
+                        <Button Style="{StaticResource NavRow}" Command="{Binding ExportDiagnosticsCommand}" IsEnabled="{Binding IsOwner}"
+                                AutomationProperties.Name="{Binding [Details.Diagnostics], Source={x:Static l:Loc.Instance}}">
+                            <StackPanel Margin="0,4">
+                                <TextBlock Style="{StaticResource Type.Body}" Text="{Binding [Details.Diagnostics], Source={x:Static l:Loc.Instance}}" />
+                                <TextBlock Style="{StaticResource Type.Caption}" Text="{Binding DiagnosticsCaption}" v:LiveRegion.IsLive="True"
+                                           Visibility="{Binding HasDiagnosticsCaption, Converter={StaticResource Vis}}" />
+                            </StackPanel>
+                        </Button>
+                        <Rectangle Style="{StaticResource RowSeparator}" />
+                        <Border Style="{StaticResource Row}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="LangLabel" Style="{StaticResource Label}" Text="{Binding [Details.Language], Source={x:Static l:Loc.Instance}}" />
+                                <ComboBox Grid.Column="1" Style="{StaticResource ValueCombo}" ItemsSource="{Binding Languages}" DisplayMemberPath="Label"
+                                          SelectedItem="{Binding SelectedLanguage}" AutomationProperties.LabeledBy="{Binding ElementName=LangLabel}" />
+                            </Grid>
+                        </Border>
+                        <Rectangle Style="{StaticResource RowSeparator}" />
+                        <!-- Directly under Dil, outside Gelişmiş (review #13) -->
+                        <ToggleButton Style="{StaticResource SwitchRow}" IsChecked="{Binding TrayIconVisible}" IsEnabled="{Binding IsOwner}"
+                                      Content="{Binding [Details.Tray], Source={x:Static l:Loc.Instance}}"
+                                      AutomationProperties.Name="{Binding [Details.Tray], Source={x:Static l:Loc.Instance}}" />
+                        <Rectangle Style="{StaticResource RowSeparator}" />
+                        <Button x:Name="AboutButton" Style="{StaticResource NavRow}" v:Corners.Radius="0,0,11,11" Command="{Binding OpenAboutCommand}"
+                                Content="{Binding [Details.About], Source={x:Static l:Loc.Instance}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Gelişmiş: a real Expander (review #7) -->
+                <Border Margin="0,24,0,0" Style="{StaticResource Group}">
+                    <Expander x:Name="Advanced" Style="{StaticResource GroupExpander}" IsExpanded="{Binding AdvancedExpanded}"
+                              Header="{Binding [Details.Advanced], Source={x:Static l:Loc.Instance}}">
+                        <StackPanel IsEnabled="{Binding IsOwner}">
+                            <Rectangle Style="{StaticResource RowSeparator}" />
+                            <Border Style="{StaticResource Row}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="IspLabel" Style="{StaticResource Label}" Text="{Binding [Details.Isp], Source={x:Static l:Loc.Instance}}" />
+                                    <ComboBox Grid.Column="1" Style="{StaticResource ValueCombo}" ItemsSource="{Binding IspOptions}" DisplayMemberPath="Label"
+                                              SelectedItem="{Binding SelectedIsp}" AutomationProperties.LabeledBy="{Binding ElementName=IspLabel}" />
+                                </Grid>
+                            </Border>
+                            <Rectangle Style="{StaticResource RowSeparator}" />
+                            <Border Style="{StaticResource Row}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="ModeLabel" Style="{StaticResource Label}" Text="{Binding [Details.TestMode], Source={x:Static l:Loc.Instance}}" />
+                                    <ComboBox Grid.Column="1" Style="{StaticResource ValueCombo}" ItemsSource="{Binding TestModes}" DisplayMemberPath="Label"
+                                              SelectedItem="{Binding SelectedTestMode}" AutomationProperties.LabeledBy="{Binding ElementName=ModeLabel}" />
+                                </Grid>
+                            </Border>
+                            <Rectangle Style="{StaticResource RowSeparator}" />
+                            <!-- Read-only parameters: never sent to the service (spec §7) -->
+                            <Border Style="{StaticResource Row}" Padding="12,8">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Type.Body}">
+                                        <Run Text="{Binding [Details.Params], Source={x:Static l:Loc.Instance}, Mode=OneWay}" />
+                                        <Run Text=" " /><Run Text="(" FontSize="{DynamicResource Size.Caption}" Foreground="{DynamicResource Brush.TextSecondary}" /><Run
+                                            Text="{Binding [Details.Params.ReadOnly], Source={x:Static l:Loc.Instance}, Mode=OneWay}" FontSize="{DynamicResource Size.Caption}"
+                                            Foreground="{DynamicResource Brush.TextSecondary}" /><Run Text=")" FontSize="{DynamicResource Size.Caption}" Foreground="{DynamicResource Brush.TextSecondary}" />
+                                    </TextBlock>
+                                    <TextBox Margin="0,4,0,0" IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0"
+                                             FontFamily="{StaticResource Font.Mono}" FontSize="{DynamicResource Size.Caption}"
+                                             Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" Text="{Binding Parameters, Mode=OneWay}"
+                                             FocusVisualStyle="{StaticResource FocusRing.Text}"
+                                             AutomationProperties.Name="{Binding [Details.Params], Source={x:Static l:Loc.Instance}}">
+                                        <TextBox.Template>
+                                            <ControlTemplate TargetType="TextBox">
+                                                <ScrollViewer x:Name="PART_ContentHost" Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" />
+                                            </ControlTemplate>
+                                        </TextBox.Template>
+                                    </TextBox>
+                                </StackPanel>
+                            </Border>
+                            <Rectangle Style="{StaticResource RowSeparator}" />
+                            <Button Style="{StaticResource NavRow}" Command="{Binding ResetMarksCommand}" IsEnabled="{Binding HasMarks}"
+                                    AutomationProperties.Name="{Binding [Details.ResetMarks], Source={x:Static l:Loc.Instance}}"
+                                    AutomationProperties.HelpText="{Binding MarksCaption}">
+                                <StackPanel Margin="0,4">
+                                    <TextBlock Style="{StaticResource Type.Body}" Text="{Binding [Details.ResetMarks], Source={x:Static l:Loc.Instance}}" />
+                                    <TextBlock Style="{StaticResource Type.Caption}" Text="{Binding MarksCaption}" v:LiveRegion.IsLive="True" />
+                                </StackPanel>
+                            </Button>
+                            <StackPanel Visibility="{Binding ShowOtherTools, Converter={StaticResource Vis}}">
+                                <Rectangle Style="{StaticResource RowSeparator}" />
+                                <!-- Admin only: the shield says a UAC prompt follows -->
+                                <Button Style="{StaticResource NavRow}" Tag="&#xEA18;" v:Corners.Radius="0,0,11,11" Command="{Binding RemoveOtherToolsCommand}"
+                                        AutomationProperties.Name="{Binding [Details.RemoveOtherTools], Source={x:Static l:Loc.Instance}}"
+                                        AutomationProperties.HelpText="{Binding OtherToolsCaption}">
+                                    <StackPanel Margin="0,4">
+                                        <TextBlock Style="{StaticResource Type.Body}" Text="{Binding [Details.RemoveOtherTools], Source={x:Static l:Loc.Instance}}" />
+                                        <TextBlock Style="{StaticResource Type.Caption}" Text="{Binding OtherToolsCaption}" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Expander>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

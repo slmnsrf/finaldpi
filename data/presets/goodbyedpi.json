@@ -1,0 +1,32 @@
+{
+  // Source: SplitWire-Turkey src/SplitWireTurkey/Resources/goodbyedpi/presets.txt (MIT, (c) Çağrı Taşkın).
+  // Reduced from 24 lines: --dns-addr/--dns-port/--dnsv6-* dropped (DNS is spec §11), then exact duplicates
+  // collapsed (Alternatif 3 = Alternatif, Alternatif 4 = Alternatif 2), then every -9 line dropped (-9 includes -q,
+  // which blocks QUIC for the whole PC). "name" keeps SplitWire's label for traceability.
+  // Modesets (GoodbyeDPI f593a27 --help): -5 = -f 2 -e 2 --auto-ttl --reverse-frag --max-payload;
+  // -6 = ... --wrong-seq ...; -7 = ... --wrong-chksum ...; -8 = ... --wrong-seq --wrong-chksum ...
+  // Verified: these come from the owner's working SplitWire setup. gd-standard (-5 --set-ttl 5) is the owner's
+  // proven method on Türk Telekom; no other ISP tags are documented by SplitWire, so the rest stay untagged.
+  // Complexity: 1 = one modeset or one fooling flag, 2 = modeset + fixed TTL.
+  "engine": "GoodbyeDpi",
+  "candidates": [
+    { "id": "gd-standard", "name": "Standart",       "args": ["-5", "--set-ttl", "5"], "isps": ["TurkTelekom"], "complexity": 2, "verified": true },
+    { "id": "gd-01",       "name": "Alternatif",     "args": ["--set-ttl", "3"], "complexity": 1, "verified": true },
+    { "id": "gd-02",       "name": "Alternatif 2",   "args": ["-5"], "complexity": 1, "verified": true },
+    { "id": "gd-03",       "name": "Alternatif 7",   "args": ["-6"], "complexity": 1, "verified": true },
+    { "id": "gd-04",       "name": "Alternatif 8",   "args": ["-7"], "complexity": 1, "verified": true },
+    { "id": "gd-05",       "name": "Alternatif 9",   "args": ["-8"], "complexity": 1, "verified": true },
+    { "id": "gd-06",       "name": "Alternatif 10",  "args": ["-5", "--set-ttl", "3"], "complexity": 2, "verified": true },
+    { "id": "gd-07",       "name": "Alternatif 11",  "args": ["-6", "--set-ttl", "3"], "complexity": 2, "verified": true },
+    { "id": "gd-08",       "name": "Alternatif 12",  "args": ["-7", "--set-ttl", "3"], "complexity": 2, "verified": true },
+    { "id": "gd-09",       "name": "Alternatif 13",  "args": ["-8", "--set-ttl", "3"], "complexity": 2, "verified": true },
+    { "id": "gd-10",       "name": "Alternatif 14",  "args": ["-5", "--set-ttl", "4"], "complexity": 2, "verified": true },
+    { "id": "gd-11",       "name": "Alternatif 15",  "args": ["-6", "--set-ttl", "4"], "complexity": 2, "verified": true },
+    { "id": "gd-12",       "name": "Alternatif 16",  "args": ["-7", "--set-ttl", "4"], "complexity": 2, "verified": true },
+    { "id": "gd-13",       "name": "Alternatif 17",  "args": ["-8", "--set-ttl", "4"], "complexity": 2, "verified": true },
+    { "id": "gd-14",       "name": "Alternatif 14 (TTL 7)", "args": ["-5", "--set-ttl", "7"], "complexity": 2, "verified": true },
+    { "id": "gd-15",       "name": "Alternatif 15 (TTL 7)", "args": ["-6", "--set-ttl", "7"], "complexity": 2, "verified": true },
+    { "id": "gd-16",       "name": "Alternatif 16 (TTL 7)", "args": ["-7", "--set-ttl", "7"], "complexity": 2, "verified": true },
+    { "id": "gd-17",       "name": "Alternatif 17 (TTL 7)", "args": ["-8", "--set-ttl", "7"], "complexity": 2, "verified": true }
+  ]
+}

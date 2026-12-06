@@ -13,3 +13,7 @@ data/lists/adult-oisd-nsfw.txt.gz
 engine/goodbyedpi/bin/
 engine/goodbyedpi/*.o
 engine/goodbyedpi/tests/*.exe
+.claude/worktrees/
+
+# design docs, plans and reviews stay local (owner request)
+docs/

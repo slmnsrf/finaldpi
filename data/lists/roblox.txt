@@ -1,0 +1,14 @@
+# FinalDPI built-in group: Roblox
+# One entry per line; a domain covers its subdomains; ^host = exact host only.
+# Based on SplitWire-Turkey's blacklist (MIT). SplitWire also lists amazonaws.com; that is far
+# too broad (spec section 9) and is deliberately left out.
+# UNVERIFIED (2026-12-06): a live browser check of the hosts roblox.com requests could not run,
+# because roblox.com is reset by DPI on the build machine; re-check with the bypass active.
+roblox.com
+rbxcdn.com
+rbxinfra.net
+rbxtrk.com
+roblox.qq.com
+robloxlabs.com
+arkoselabs.com
+roblox.cn

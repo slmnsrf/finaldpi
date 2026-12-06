@@ -6,6 +6,7 @@
     <AssemblyName>FinalDPI</AssemblyName>
     <RootNamespace>FinalDPI.App</RootNamespace>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ApplicationIcon>Assets\FinalDPI.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.*" />
@@ -13,5 +14,16 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\FinalDPI.Core\FinalDPI.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FinalDPI.App.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\*.ico" />
+    <Resource Include="Assets\*.png" />
+    <!-- "Hakkında ve lisanslar" reads licenses\THIRD_PARTY_NOTICES.md next to the exe; Gelişmiş reads data\presets. -->
+    <None Include="..\..\THIRD_PARTY_NOTICES.md" Link="licenses\THIRD_PARTY_NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\presets\goodbyedpi.json" Link="data\presets\goodbyedpi.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\presets\zapret2.json" Link="data\presets\zapret2.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

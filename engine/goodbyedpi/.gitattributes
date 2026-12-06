@@ -1,0 +1,4 @@
+# FinalDPI: keep vendored upstream sources byte-identical to upstream (LF).
+* text eol=lf
+*.ico binary
+*.ps1 text eol=crlf
