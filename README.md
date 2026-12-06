@@ -1,7 +1,15 @@
-# FinalDPI
+<p align="center"><img src=".github/assets/logo.png" width="112" alt="FinalDPI"></p>
 
-Discord ve Roblox'u açar — otomatik, yalnızca seçtiğin siteler için.
-*Unblocks Discord and Roblox in Türkiye — automatically, and only for the sites you choose.*
+<h1 align="center">FinalDPI</h1>
+
+<p align="center"><b>Discord ve Roblox'u açar — otomatik, yalnızca seçtiğin siteler için.</b><br>
+<i>Unblocks Discord and Roblox in Türkiye — automatically, and only for the sites you choose.</i></p>
+
+<p align="center">
+  <a href="https://github.com/slmnsrf/finaldpi/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/slmnsrf/finaldpi?label=indir%20%C2%B7%20download&color=F5BD00&labelColor=1B1B1B"></a>
+  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1B1B1B">
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-1B1B1B"></a>
+</p>
 
 FinalDPI is a small Windows app for getting past ISP-level blocking (DNS redirection and
 SNI/DPI resets) in Türkiye. It is not a VPN: your traffic never leaves through someone else's
@@ -58,10 +66,10 @@ Layout: `src/FinalDPI.Core` (platform-neutral logic), `src/FinalDPI.Service` (Wi
 
 ## Legal note
 
-We found no Turkish law that makes using or publishing a DPI-circumvention tool a crime
-(blocking is enforced by access bans, not prosecution), but this is not legal advice. The
-repository is private; consult a Turkish IT lawyer before any public release, especially
-regarding the adult-sites option.
+FinalDPI does not host, route or relay anyone's traffic; it only changes how your own computer
+sends its connection requests. We found no Turkish law that makes using or publishing such a
+tool a crime (blocking is enforced with access bans), but this is not legal advice. You are
+responsible for how you use it. The optional adult-sites list is off by default.
 
 ## Licences
 
