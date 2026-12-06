@@ -25,3 +25,5 @@ contributors).
 |---|---|
 | `.gitattributes`, `.gitignore` | Keep upstream files LF; ignore build outputs. |
 | `NOTICE-FinalDPI.md` | This notice. |
+| `fdpi_lists.c`, `fdpi_lists.h` | List generations (manifest -> `gen-<n>` directory), host/IP decision rule incl. whitelist and soft-exclude, live reload under an SRW lock, `--fdpi-selftest-lists`. |
+| `tests/test_fdpi.c`, `tests/Makefile` | Unit tests for the fdpi_* modules (no admin, no WinDivert). |
