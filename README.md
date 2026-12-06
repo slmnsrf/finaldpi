@@ -13,7 +13,7 @@
 
 ## Kurulum · Install
 
-1. Download `FinalDPI-Setup.exe` from [Releases](https://github.com/slmnsrf/finaldpi/releases/latest) and run it.
+1. Download the setup file from [Releases](https://github.com/slmnsrf/finaldpi/releases/latest) and run it.
 2. Press **Başlat**. FinalDPI finds a working method for your connection.
 
 Having trouble? Press **Sorun mu var? Başka yöntem dene.**
