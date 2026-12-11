@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using FinalDPI.App.ViewModels;
 using FinalDPI.Core.Presets;
+using FinalDPI.Core.State;
 using Microsoft.Win32;
 
 namespace FinalDPI.App.Services;
@@ -115,28 +116,38 @@ public static class Autostart
 public static class PresetText
 {
     private static PresetCatalog? _catalog;
+    private static IReadOnlyList<ActiveMethod>? _methods;
     private static bool _loaded;
 
     public static string? Describe(string candidateId)
     {
-        if (!_loaded)
-        {
-            _loaded = true;
-            var dir = FindPresets();
-            try
-            {
-                _catalog = dir is null ? null : PresetCatalog.Load(dir);
-            }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
-            {
-                _catalog = null;
-            }
-        }
-
-        var c = _catalog?.Find(candidateId);
+        var c = Catalog()?.Find(candidateId);
         if (c is null) return null;
         var exe = c.Engine == EngineKind.GoodbyeDpi ? "goodbyedpi.exe" : "winws2.exe";
         return exe + " " + string.Join(" ", c.Args);
+    }
+
+    /// <summary>The bundled methods in catalog order, named as the service names them (Ayrıntılar → Yöntem).</summary>
+    public static IReadOnlyList<ActiveMethod> Methods() =>
+        _methods ??= Catalog() is { } catalog
+            ? catalog.All.Select(c => new ActiveMethod(c.Id, c.Engine, MethodNames.Display(c))).ToList()
+            : [];
+
+    private static PresetCatalog? Catalog()
+    {
+        if (_loaded) return _catalog;
+        _loaded = true;
+        var dir = FindPresets();
+        try
+        {
+            _catalog = dir is null ? null : PresetCatalog.Load(dir);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            _catalog = null;
+        }
+
+        return _catalog;
     }
 
     private static string? FindPresets()

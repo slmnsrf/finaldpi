@@ -19,6 +19,9 @@ public enum ScreenKind
     Partial,
     NothingToFix,
     Paused,
+
+    /// <summary>Switched off by the owner.</summary>
+    Off,
     Exhausted,
     Failed,
     Offline,
@@ -58,6 +61,9 @@ public enum MainAction
 
     /// <summary>"Şifreli DNS'i aç": <c>SetDns(Cloudflare)</c>.</summary>
     EnableEncryptedDns,
+
+    /// <summary>"FinalDPI'yi çalıştır" on the Off screen: <c>SetEnabled(true)</c>.</summary>
+    TurnOn,
 }
 
 /// <summary>Tray badge (tokens §10): plain mark, circle, triangle, square.</summary>
@@ -81,9 +87,14 @@ public sealed record MainScreen(
     bool ShowNav = true,
     bool ShowVoiceRow = false,
     bool VoiceTrial = false,
-    TrayBadge Badge = TrayBadge.Plain)
+    TrayBadge Badge = TrayBadge.Plain,
+    string Method = "",
+    bool ShowPower = false)
 {
     public bool HasPrimary => Primary != MainAction.None;
+
+    /// <summary>"Yöntem: GoodbyeDPI · Standart" under the lede while a method runs.</summary>
+    public bool HasMethod => Method.Length > 0;
 
     public bool HasLede => Lede.Length > 0;
 
@@ -91,8 +102,8 @@ public sealed record MainScreen(
 
     public bool IsVoicePrompt => Kind == ScreenKind.VoicePrompt;
 
-    /// <summary>The footer action is disabled while the service is unreachable (lead decision, review #3).</summary>
-    public bool FooterEnabled => Kind is not (ScreenKind.ServiceUnknown or ScreenKind.ServiceStopped or ScreenKind.Blank);
+    /// <summary>The footer action is disabled while the service is unreachable (lead decision, review #3) and while switched off.</summary>
+    public bool FooterEnabled => Kind is not (ScreenKind.ServiceUnknown or ScreenKind.ServiceStopped or ScreenKind.Blank or ScreenKind.Off);
 }
 
 /// <summary>Everything the main screen depends on, gathered by <see cref="ShellViewModel"/>.</summary>
@@ -113,7 +124,15 @@ public static class ScreenBuilder
 {
     private static Loc L => Loc.Instance;
 
+    /// <summary>The screen for <paramref name="i"/>. The on/off switch shows wherever Siteler/Ayrıntılar do, once a first search was offered.</summary>
     public static MainScreen Build(ScreenInputs i)
+    {
+        var screen = Describe(i);
+        var power = i.Connected && i.Status is not null && screen.ShowNav && screen.Kind is not (ScreenKind.FirstRun or ScreenKind.Blank);
+        return power ? screen with { ShowPower = true } : screen;
+    }
+
+    private static MainScreen Describe(ScreenInputs i)
     {
         if (!i.Connected || i.Status is null)
         {
@@ -135,7 +154,7 @@ public static class ScreenBuilder
         var groups = EnabledTargets(s);
         var voiceRow = groups.Discord && s.Voice is VoiceState.Unchecked or VoiceState.Later;
 
-        if (s.State != MainState.Testing && groups.Discord && (s.VoiceTrial || i.VoicePromptOpen))
+        if (s.State is not (MainState.Testing or MainState.Off) && groups.Discord && (s.VoiceTrial || i.VoicePromptOpen))
         {
             return new MainScreen(ScreenKind.VoicePrompt, Lamp.None, L["Voice.Headline"], L["Voice.Lede"], ShowNav: false, VoiceTrial: s.VoiceTrial,
                 Badge: s.VoiceTrial ? TrayBadge.Warn : TrayBadge.Ok);
@@ -150,19 +169,22 @@ public static class ScreenBuilder
             case MainState.Working:
             {
                 var results = s.LastTest?.Results ?? i.ObservedResults;
+                var method = s.Method is null ? "" : L.Format("Main.Method", s.Method.DisplayName);
                 if (s.LastTest?.Outcome == LastTestOutcome.PartialOnly)
                 {
                     var summary = results is null ? L["Partial.Fallback"] : Summary(groups, results);
-                    return new MainScreen(ScreenKind.Partial, Lamp.Warn, L["Partial.Headline"], summary, ShowVoiceRow: voiceRow, Badge: TrayBadge.Warn);
+                    return new MainScreen(ScreenKind.Partial, Lamp.Warn, L["Partial.Headline"], summary, ShowVoiceRow: voiceRow, Badge: TrayBadge.Warn, Method: method);
                 }
 
-                return new MainScreen(ScreenKind.Working, Lamp.Ok, L["Working.Headline"], ReachableLede(groups), ShowVoiceRow: voiceRow, Badge: TrayBadge.Ok);
+                return new MainScreen(ScreenKind.Working, Lamp.Ok, L["Working.Headline"], ReachableLede(groups), ShowVoiceRow: voiceRow, Badge: TrayBadge.Ok, Method: method);
             }
 
             case MainState.NothingToFix:
                 return new MainScreen(ScreenKind.NothingToFix, Lamp.Ok, L["NothingToFix.Headline"], NothingToFixLede(groups), ShowVoiceRow: voiceRow, Badge: TrayBadge.Ok);
             case MainState.Paused:
                 return new MainScreen(ScreenKind.Paused, Lamp.Idle, PausedHeadline(s.PausedUntil), L["Paused.Lede"], MainAction.Resume, L["Paused.Resume"], Badge: TrayBadge.Warn);
+            case MainState.Off:
+                return new MainScreen(ScreenKind.Off, Lamp.Idle, L["Off.Headline"], L["Off.Lede"], MainAction.TurnOn, L["Off.TurnOn"]);
             case MainState.NeedsAttention:
                 return Attention(s, groups, i);
             default:

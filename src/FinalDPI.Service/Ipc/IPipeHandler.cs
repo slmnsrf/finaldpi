@@ -76,6 +76,12 @@ public interface IPipeHandler
     Task SetLanguageAsync(SetLanguageParams p, CancellationToken ct);
 
     Task SetTrayIconAsync(SetTrayIconParams p, CancellationToken ct);
+
+    /// <summary>Commits a catalog method chosen by the owner, or (null id) returns to the automatic choice.</summary>
+    Task SetMethodAsync(SetMethodParams p, CancellationToken ct);
+
+    /// <summary>The on/off switch.</summary>
+    Task SetEnabledAsync(SetEnabledParams p, CancellationToken ct);
 }
 
 /// <summary>Events the Supervisor pushes to subscribed clients. Implemented by <see cref="PipeServer"/>; never blocks.</summary>

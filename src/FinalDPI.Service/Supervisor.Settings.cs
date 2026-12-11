@@ -132,6 +132,112 @@ public sealed partial class Supervisor
             return Task.CompletedTask;
         }, ct);
 
+    /// <summary>
+    /// The on/off switch. Off: a running search is cancelled, a voice trial and a pause are dropped, the engine stops and
+    /// stays off (no health checks, no retries) until it is switched on again; the setting survives restarts. DNS is a
+    /// separate setting and is left as it is. On: the committed setup starts again.
+    /// </summary>
+    public async Task SetEnabledAsync(SetEnabledParams p, CancellationToken ct)
+    {
+        if (!p.Enabled)
+        {
+            await CancelTestAndWaitAsync(TimeSpan.FromSeconds(45)).ConfigureAwait(false);
+        }
+
+        await Mutate(async () =>
+        {
+            if (_settings.Enabled == p.Enabled)
+            {
+                return;
+            }
+
+            if (!p.Enabled)
+            {
+                if (_testing)
+                {
+                    throw new IpcException(IpcErrors.Busy);
+                }
+
+                _pausedUntil = null;
+                _pauseTimer?.Dispose();
+                _pauseTimer = null;
+                _retry = null;
+                if (_trial is { } trial)
+                {
+                    _log.LogInformation("Voice trial {Candidate} dropped: switched off", trial.CandidateId);
+                    _trial = null;
+                    await RestoreCommittedDnsAsync().ConfigureAwait(false);
+                }
+            }
+            else
+            {
+                _engineGaveUp = false;
+                _observeGaveUp = false;
+                _restarts.Reset();
+                if (_attention == AttentionReason.EngineFailed)
+                {
+                    _attention = null; // switching on is a fresh start; a new failure reports itself
+                }
+            }
+
+            SaveSettings(_settings with { Enabled = p.Enabled });
+            _log.LogInformation("Switched {State}", p.Enabled ? "on" : "off");
+            await ReconcileEngineAsync().ConfigureAwait(false);
+        }, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Ayrıntılar → Yöntem. A catalog id commits that method now (DNS stays as it is) and marks it as the owner's choice:
+    /// the health check no longer replaces it. Null hands the choice back to the automatic search; what runs keeps
+    /// running. Unknown ids answer <c>not_found</c>; during a search the call answers <c>busy</c>.
+    /// </summary>
+    public Task SetMethodAsync(SetMethodParams p, CancellationToken ct)
+    {
+        var method = Resolve(p.CandidateId);
+        if (p.CandidateId is not null && method is null)
+        {
+            throw new IpcException(IpcErrors.NotFound);
+        }
+
+        return Mutate(async () =>
+        {
+            if (_testing)
+            {
+                throw new IpcException(IpcErrors.Busy);
+            }
+
+            if (method is null)
+            {
+                if (_state.Committed is { Manual: true } pinned)
+                {
+                    SaveState(_state with { Committed = pinned with { Manual = false } });
+                    _log.LogInformation("Method choice is automatic again ({Candidate} keeps running)", pinned.CandidateId);
+                }
+
+                return;
+            }
+
+            if (_trial is { } trial)
+            {
+                _log.LogInformation("Voice trial {Candidate} dropped: the owner picked {Picked}", trial.CandidateId, method.Id);
+                _trial = null;
+                await RestoreCommittedDnsAsync().ConfigureAwait(false);
+            }
+
+            CommitConfig(new SavedConfig(method.Id, _state.DnsEffective, Manual: true));
+            if (_attention is AttentionReason.NoneWorked or AttentionReason.AllMarked or AttentionReason.EngineFailed or AttentionReason.Offline)
+            {
+                _attention = null;
+            }
+
+            _retry = null;
+            _engineGaveUp = false;
+            _restarts.Reset();
+            _health.Reset();
+            await ReconcileEngineAsync().ConfigureAwait(false);
+        }, ct);
+    }
+
     public Task<DiagnosticsResult> ExportDiagnosticsAsync(CancellationToken ct) =>
         Task.Run(() => new DiagnosticsResult(Diagnostics.Export(_d.Paths, _settings, _state, _status, _clock)), ct);
 

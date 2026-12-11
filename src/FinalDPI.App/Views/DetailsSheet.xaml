@@ -44,11 +44,22 @@
                             </DockPanel>
                         </Border>
                         <Rectangle Style="{StaticResource RowSeparator}" />
+                        <!-- Yöntem: Otomatik or one bundled method, by preset id only (spec §7) -->
                         <Border Style="{StaticResource Row}">
-                            <DockPanel>
-                                <TextBlock Style="{StaticResource Label}" Text="{Binding [Details.Method], Source={x:Static l:Loc.Instance}}" />
-                                <TextBlock Style="{StaticResource Value}" Text="{Binding Method}" />
-                            </DockPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,4,12,4">
+                                    <TextBlock x:Name="MethodLabel" Style="{StaticResource Type.Body}" Text="{Binding [Details.Method], Source={x:Static l:Loc.Instance}}" />
+                                    <TextBlock Style="{StaticResource Type.Caption}" Text="{Binding MethodNow}"
+                                               Visibility="{Binding MethodNow, Converter={StaticResource TextVis}}" />
+                                </StackPanel>
+                                <ComboBox Grid.Column="1" Style="{StaticResource ValueCombo}" ItemsSource="{Binding MethodOptions}" DisplayMemberPath="Label"
+                                          SelectedItem="{Binding SelectedMethod}" IsEnabled="{Binding CanPickMethod}"
+                                          AutomationProperties.LabeledBy="{Binding ElementName=MethodLabel}" />
+                            </Grid>
                         </Border>
                         <Rectangle Style="{StaticResource RowSeparator}" />
                         <Border Style="{StaticResource Row}" MinHeight="56">

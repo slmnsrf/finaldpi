@@ -28,7 +28,8 @@ public class MessagesTests
         HasMarkedMethods: true,
         RetryOnReconnect: true,
         Language: UiLanguage.En,
-        TrayIconVisible: false);
+        TrayIconVisible: false,
+        MethodManual: true);
 
     /// <summary>One non-default instance of every params, result and event type.</summary>
     internal static IReadOnlyDictionary<Type, object> Samples() => new Dictionary<Type, object>
@@ -70,6 +71,8 @@ public class MessagesTests
         [typeof(ClaimOwnerParams)] = new ClaimOwnerParams("0123456789abcdef"),
         [typeof(SetLanguageParams)] = new SetLanguageParams(UiLanguage.En),
         [typeof(SetTrayIconParams)] = new SetTrayIconParams(false),
+        [typeof(SetMethodParams)] = new SetMethodParams("gd-standard"),
+        [typeof(SetEnabledParams)] = new SetEnabledParams(false),
         [typeof(TestProgressEvent)] = new TestProgressEvent(TestStep.CheckingDiscord, new TestChecklist(true, null, false), 3, 12),
         [typeof(ListsAppliedEvent)] = new ListsAppliedEvent(9, ListsApplyState.Failed),
         [typeof(AutoAddedEvent)] = new AutoAddedEvent(["a.example", "b.example", "c.example"], 3),
@@ -153,6 +156,10 @@ public class MessagesTests
         Assert.False(((IIpcParams)new OtherToolsParams(Enumerable.Repeat("x", 17).ToList())).IsValid());
         Assert.False(((IIpcParams)new ClaimOwnerParams("")).IsValid());
         Assert.False(((IIpcParams)new RemoveEntryParams(GroupId.Mine, " ")).IsValid());
+        Assert.True(((IIpcParams)new SetMethodParams(null)).IsValid());
+        Assert.True(((IIpcParams)new SetMethodParams("z2-multidisorder")).IsValid());
+        Assert.False(((IIpcParams)new SetMethodParams("")).IsValid());
+        Assert.False(((IIpcParams)new SetMethodParams(new string('x', 65))).IsValid());
     }
 
     [Fact]

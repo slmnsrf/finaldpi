@@ -15,6 +15,9 @@ public enum MainState
     NothingToFix,
     Paused,
     NeedsAttention,
+
+    /// <summary>Switched off by the owner: no engine, no searches, until it is switched on again.</summary>
+    Off,
 }
 
 /// <summary>Whether two-way Discord voice was confirmed for the current network + method (A3).</summary>
@@ -111,6 +114,7 @@ public sealed record LastTestSummary(DateTimeOffset When, LastTestOutcome Outcom
 /// asked again. The committed method is kept until <c>VoiceAnswer(Yes)</c>; <c>VoiceAnswer(No)</c> during the trial restores it
 /// ("Önceki yöntemi kullan").
 /// </param>
+/// <param name="MethodManual">The owner picked <see cref="Method"/> in Ayrıntılar; background checks do not replace it.</param>
 public sealed record ServiceStatus(
     MainState State,
     DateTimeOffset? PausedUntil,
@@ -128,4 +132,5 @@ public sealed record ServiceStatus(
     bool RetryOnReconnect = false,
     UiLanguage Language = UiLanguage.Tr,
     bool TrayIconVisible = true,
-    bool VoiceTrial = false) : IIpcResult, IIpcEvent;
+    bool VoiceTrial = false,
+    bool MethodManual = false) : IIpcResult, IIpcEvent;

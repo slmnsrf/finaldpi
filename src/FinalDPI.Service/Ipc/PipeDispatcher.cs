@@ -42,6 +42,8 @@ public sealed class PipeDispatcher
         [IpcMethods.ExportDiagnostics] = async (h, _, _, ct) => await h.ExportDiagnosticsAsync(ct),
         [IpcMethods.SetLanguage] = async (h, p, _, ct) => { await h.SetLanguageAsync((SetLanguageParams)p!, ct); return Ack.Instance; },
         [IpcMethods.SetTrayIcon] = async (h, p, _, ct) => { await h.SetTrayIconAsync((SetTrayIconParams)p!, ct); return Ack.Instance; },
+        [IpcMethods.SetMethod] = async (h, p, _, ct) => { await h.SetMethodAsync((SetMethodParams)p!, ct); return Ack.Instance; },
+        [IpcMethods.SetEnabled] = async (h, p, _, ct) => { await h.SetEnabledAsync((SetEnabledParams)p!, ct); return Ack.Instance; },
     };
 
     private readonly IPipeHandler _handler;

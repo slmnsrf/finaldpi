@@ -50,6 +50,8 @@ public static class IpcMethods
     public const string ExportDiagnostics = "ExportDiagnostics";
     public const string SetLanguage = "SetLanguage";
     public const string SetTrayIcon = "SetTrayIcon";
+    public const string SetMethod = "SetMethod";
+    public const string SetEnabled = "SetEnabled";
 
     public static IReadOnlyList<IpcMethod> All { get; } =
     [
@@ -79,6 +81,8 @@ public static class IpcMethods
         new(ExportDiagnostics, MethodAccess.Owner, null, typeof(DiagnosticsResult)),
         new(SetLanguage, MethodAccess.Owner, typeof(SetLanguageParams), typeof(Ack)),
         new(SetTrayIcon, MethodAccess.Owner, typeof(SetTrayIconParams), typeof(Ack)),
+        new(SetMethod, MethodAccess.Owner, typeof(SetMethodParams), typeof(Ack)),
+        new(SetEnabled, MethodAccess.Owner, typeof(SetEnabledParams), typeof(Ack)),
     ];
 
     private static readonly Dictionary<string, IpcMethod> ByName = All.ToDictionary(m => m.Name, StringComparer.Ordinal);

@@ -208,6 +208,18 @@ public sealed record SetLanguageParams(UiLanguage Lang) : IIpcParams;
 /// <summary>"Tepsi simgesini kapat" (A8).</summary>
 public sealed record SetTrayIconParams(bool Visible) : IIpcParams;
 
+/// <summary>
+/// Ayrıntılar → Yöntem: a preset id from the bundled catalog (the service refuses anything else: still no raw
+/// engine arguments from the UI, spec §7), or null to hand the choice back to the automatic search.
+/// </summary>
+public sealed record SetMethodParams(string? CandidateId) : IIpcParams
+{
+    public bool IsValid() => CandidateId is null || (CandidateId.Length is > 0 and <= IpcLimits.MaxNameLength);
+}
+
+/// <summary>The on/off switch (main screen and tray). Off lasts until it is switched on again, also across restarts.</summary>
+public sealed record SetEnabledParams(bool Enabled) : IIpcParams;
+
 // ---------------------------------------------------------------- events
 
 /// <summary>What the auto-test is doing right now; the app turns it into copy ("Discord'a bağlanılıyor…", A2).</summary>

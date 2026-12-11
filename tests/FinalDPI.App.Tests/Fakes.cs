@@ -22,6 +22,9 @@ internal sealed class FakeClient : IFinalDpiClient, IServiceHost
 
     public Exception? DnsError { get; set; }
 
+    /// <summary>When set, <c>SetMethod</c> and <c>SetEnabled</c> fail with it.</summary>
+    public Exception? RefuseWith { get; set; }
+
     public long Revision { get; set; } = 10;
 
     public event EventHandler<bool>? ConnectionChanged;
@@ -137,6 +140,18 @@ internal sealed class FakeClient : IFinalDpiClient, IServiceHost
 
     public Task SetTrayIconAsync(bool visible, CancellationToken ct = default) => Done($"SetTrayIcon {visible}");
 
+    public Task SetMethodAsync(string? candidateId, CancellationToken ct = default)
+    {
+        Calls.Add($"SetMethod {candidateId ?? "auto"}");
+        return RefuseWith is null ? Task.CompletedTask : Task.FromException(RefuseWith);
+    }
+
+    public Task SetEnabledAsync(bool enabled, CancellationToken ct = default)
+    {
+        Calls.Add($"SetEnabled {enabled}");
+        return RefuseWith is null ? Task.CompletedTask : Task.FromException(RefuseWith);
+    }
+
     private Task Done(string call)
     {
         Calls.Add(call);
@@ -183,7 +198,7 @@ internal static class Statuses
         Voice: VoiceState.Unchecked,
         Isp: IspId.TurkTelekom,
         IspDetected: IspId.TurkTelekom,
-        Method: new ActiveMethod("gd-standard", EngineKind.GoodbyeDpi, "GoodbyeDPI, Standart"),
+        Method: new ActiveMethod("gd-standard", EngineKind.GoodbyeDpi, "GoodbyeDPI · Standart"),
         Dns: new DnsSummary(DnsChoice.Automatic, DnsChoice.Cloudflare),
         Attention: null,
         Groups:
@@ -205,5 +220,14 @@ internal static class Statuses
             ServicePoll = TimeSpan.Zero,
             Delay = _ => Task.CompletedTask,
             Clock = clock ?? (() => DateTimeOffset.UtcNow),
+            Methods = () => Methods,
         });
+
+    /// <summary>A small catalog for the method list in Ayrıntılar.</summary>
+    public static IReadOnlyList<ActiveMethod> Methods { get; } =
+    [
+        new("gd-standard", EngineKind.GoodbyeDpi, "GoodbyeDPI · Standart"),
+        new("gd-01", EngineKind.GoodbyeDpi, "GoodbyeDPI · 1"),
+        new("z2-multidisorder", EngineKind.Zapret2, "Zapret2 · multidisorder"),
+    ];
 }

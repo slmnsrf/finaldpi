@@ -57,8 +57,13 @@
                        AutomationProperties.HeadingLevel="Level1" FocusVisualStyle="{StaticResource FocusRing.Text}"
                        v:LiveRegion.IsLive="True" />
 
-            <TextBlock Grid.Row="2" Margin="0,8,0,0" Style="{StaticResource Type.Lede}" Text="{Binding Screen.Lede}"
-                       Visibility="{Binding Screen.HasLede, Converter={StaticResource Vis}}" v:LiveRegion.IsLive="True" />
+            <StackPanel Grid.Row="2">
+                <TextBlock Margin="0,8,0,0" Style="{StaticResource Type.Lede}" Text="{Binding Screen.Lede}"
+                           Visibility="{Binding Screen.HasLede, Converter={StaticResource Vis}}" v:LiveRegion.IsLive="True" />
+                <!-- Which method is running, said once and small -->
+                <TextBlock Margin="0,8,0,0" Style="{StaticResource Type.Caption}" Text="{Binding Screen.Method}"
+                           Visibility="{Binding Screen.HasMethod, Converter={StaticResource Vis}}" />
+            </StackPanel>
 
             <!-- Testing: one step drives sentence, line and checklist (review #2) -->
             <StackPanel Grid.Row="2" Grid.RowSpan="2" Visibility="{Binding Screen.IsTesting, Converter={StaticResource Vis}}">
@@ -151,19 +156,29 @@
                 </StackPanel>
             </StackPanel>
 
-            <!-- Siteler / Ayrıntılar: real buttons (review #7) -->
-            <Border Grid.Row="6" Style="{StaticResource Group}" Visibility="{Binding Screen.ShowNav, Converter={StaticResource Vis}}">
-                <Border.Margin>
+            <StackPanel Grid.Row="6" Visibility="{Binding Screen.ShowNav, Converter={StaticResource Vis}}">
+                <StackPanel.Margin>
                     <Binding Path="Screen.HasPrimary" Converter="{x:Static v:NavMargin.Instance}" />
-                </Border.Margin>
-                <StackPanel>
-                    <Button x:Name="SitesButton" Style="{StaticResource NavRow}" v:Corners.Radius="11,11,0,0" Command="{Binding OpenSitesCommand}"
-                            Content="{Binding [Nav.Sites], Source={x:Static l:Loc.Instance}}" />
-                    <Rectangle Style="{StaticResource RowSeparator}" />
-                    <Button x:Name="DetailsButton" Style="{StaticResource NavRow}" v:Corners.Radius="0,0,11,11" Command="{Binding OpenDetailsCommand}"
-                            Content="{Binding [Nav.Details], Source={x:Static l:Loc.Instance}}" />
-                </StackPanel>
-            </Border>
+                </StackPanel.Margin>
+
+                <!-- On/off: one labelled switch row, the same setting as the tray item -->
+                <Border Margin="0,0,0,8" Style="{StaticResource Group}" Visibility="{Binding Screen.ShowPower, Converter={StaticResource Vis}}">
+                    <ToggleButton x:Name="PowerSwitch" Style="{StaticResource SwitchRow}" v:Corners.Radius="11" IsChecked="{Binding IsOn}"
+                                  Content="{Binding [Main.Power], Source={x:Static l:Loc.Instance}}"
+                                  AutomationProperties.Name="{Binding [Main.Power], Source={x:Static l:Loc.Instance}}" />
+                </Border>
+
+                <!-- Siteler / Ayrıntılar: real buttons (review #7) -->
+                <Border Style="{StaticResource Group}">
+                    <StackPanel>
+                        <Button x:Name="SitesButton" Style="{StaticResource NavRow}" v:Corners.Radius="11,11,0,0" Command="{Binding OpenSitesCommand}"
+                                Content="{Binding [Nav.Sites], Source={x:Static l:Loc.Instance}}" />
+                        <Rectangle Style="{StaticResource RowSeparator}" />
+                        <Button x:Name="DetailsButton" Style="{StaticResource NavRow}" v:Corners.Radius="0,0,11,11" Command="{Binding OpenDetailsCommand}"
+                                Content="{Binding [Nav.Details], Source={x:Static l:Loc.Instance}}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
         </Grid>
     </ScrollViewer>
 </UserControl>

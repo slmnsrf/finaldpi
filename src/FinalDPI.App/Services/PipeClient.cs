@@ -200,6 +200,13 @@ public sealed class PipeClient : IFinalDpiClient
     public Task SetTrayIconAsync(bool visible, CancellationToken ct = default) =>
         SendAsync<Ack>(IpcMethods.SetTrayIcon, new SetTrayIconParams(visible), ct);
 
+    /// <summary>Null returns to the automatic choice.</summary>
+    public Task SetMethodAsync(string? candidateId, CancellationToken ct = default) =>
+        SendAsync<Ack>(IpcMethods.SetMethod, new SetMethodParams(candidateId), ct);
+
+    public Task SetEnabledAsync(bool enabled, CancellationToken ct = default) =>
+        SendAsync<Ack>(IpcMethods.SetEnabled, new SetEnabledParams(enabled), ct);
+
     /// <summary>Generic request; prefer the typed methods.</summary>
     /// <exception cref="IpcException">Error response, no connection, timeout or malformed response.</exception>
     public Task<TResult> SendAsync<TResult>(string method, IIpcParams? parameters, CancellationToken ct = default)

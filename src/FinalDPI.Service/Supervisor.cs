@@ -22,12 +22,12 @@ namespace FinalDPI.Service;
 /// <see cref="CancelTestAsync"/> bypasses the queue (A13). Engine events arrive on thread-pool threads and are turned into
 /// queue items.</para>
 ///
-/// <para><b>State.</b> The main state is derived, never stored: Testing while a test runs, else Paused while paused,
+/// <para><b>State.</b> The main state is derived, never stored: Testing while a test runs, else Off while switched off, else Paused while paused,
 /// else NeedsAttention when an attention reason is set, else from the committed configuration — none: FirstRun; a method
 /// (or a voice trial): Working; direct: NothingToFix. Every change publishes a <see cref="ServiceStatus"/>.</para>
 ///
 /// <para><b>Engines.</b> The supervisor computes the desired engine (committed or trial method; the observe-only fork when
-/// no method is needed and auto-add is on, A11/A20; nothing while testing, paused, blocked by other tools or after giving
+/// no method is needed and auto-add is on, A11/A20; nothing while testing, switched off, paused, blocked by other tools or after giving
 /// up) and reconciles: stop all → WinDivert guard → start → readiness. Unexpected exits restart with back-off; three in
 /// five minutes give up and restore the previous committed configuration (spec §13, A13).</para>
 /// </remarks>
@@ -320,6 +320,7 @@ public sealed partial class Supervisor : IPipeHandler, IHostedService, IAsyncDis
         var config = _trial ?? state.Committed;
         var method = Resolve(config?.CandidateId);
         var main = _testing ? MainState.Testing
+            : !settings.Enabled ? MainState.Off
             : _pausedUntil is not null ? MainState.Paused
             : _attention is not null ? MainState.NeedsAttention
             : config is null ? MainState.FirstRun
@@ -344,20 +345,12 @@ public sealed partial class Supervisor : IPipeHandler, IHostedService, IAsyncDis
             RetryOnReconnect: _retry is not null,
             Language: settings.Language,
             TrayIconVisible: settings.TrayIconVisible,
-            VoiceTrial: _trial is not null);
+            VoiceTrial: _trial is not null,
+            MethodManual: method is not null && _trial is null && state.Committed is { Manual: true });
     }
 
-    /// <summary>Short readable name for Details: "GoodbyeDPI · Standart", "GoodbyeDPI · 7", "Zapret2 · multidisorder (ses)".</summary>
-    internal static string DisplayName(Candidate c)
-    {
-        var engine = c.Engine == EngineKind.GoodbyeDpi ? "GoodbyeDPI" : "Zapret2";
-        var rest = c.Id.Contains('-') ? c.Id[(c.Id.IndexOf('-') + 1)..] : c.Id;
-        rest = rest == "standard" ? "Standart"
-            : int.TryParse(rest, out var n) ? n.ToString(System.Globalization.CultureInfo.InvariantCulture)
-            : rest.EndsWith("-voice", StringComparison.Ordinal) ? rest[..^"-voice".Length] + " (ses)"
-            : rest;
-        return $"{engine} · {rest}";
-    }
+    /// <summary>Short readable name for Details (<see cref="MethodNames.Display"/>).</summary>
+    internal static string DisplayName(Candidate c) => MethodNames.Display(c);
 
     private int SafeCount(GroupId id)
     {
@@ -427,7 +420,7 @@ public sealed partial class Supervisor : IPipeHandler, IHostedService, IAsyncDis
 
     private Running? Desired()
     {
-        if (_testing || _pausedUntil is not null || _toolsBlocking || _engineGaveUp)
+        if (_testing || !_settings.Enabled || _pausedUntil is not null || _toolsBlocking || _engineGaveUp)
         {
             return null;
         }

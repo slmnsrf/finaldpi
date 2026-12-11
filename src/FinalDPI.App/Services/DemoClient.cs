@@ -20,6 +20,7 @@ public enum DemoScenario
     Partial,
     NothingToFix,
     Paused,
+    Off,
     Exhausted,
     Failed,
     Offline,
@@ -138,7 +139,7 @@ public sealed class DemoClient : IFinalDpiClient, IServiceHost
             _enabled[GroupId.Adult] = false;
         }
 
-        _status = _status with { AutoAddEnabled = true, TrayIconVisible = true };
+        _status = _status with { AutoAddEnabled = true, TrayIconVisible = true, MethodManual = false };
         var today = Now();
         var discordOk = new TestChecklist(true, true, true);
         switch (scenario)
@@ -159,7 +160,7 @@ public sealed class DemoClient : IFinalDpiClient, IServiceHost
             DemoScenario.Testing or DemoScenario.TestingRestoring or DemoScenario.VoiceSearching => BaseStatus(MainState.Testing),
             DemoScenario.Working => BaseStatus(MainState.Working) with { Voice = VoiceState.Confirmed, LastTest = new(today, LastTestOutcome.Winner, discordOk) },
             DemoScenario.WorkingVoiceUnchecked => BaseStatus(MainState.Working) with { LastTest = new(today, LastTestOutcome.Winner, discordOk) },
-            DemoScenario.VoiceTrial => BaseStatus(MainState.Working) with { VoiceTrial = true, Method = new ActiveMethod("gd-06", EngineKind.GoodbyeDpi, "GoodbyeDPI, Alternatif 10") },
+            DemoScenario.VoiceTrial => BaseStatus(MainState.Working) with { VoiceTrial = true, Method = new ActiveMethod("gd-06", EngineKind.GoodbyeDpi, "GoodbyeDPI · 6") },
             DemoScenario.Partial => BaseStatus(MainState.Working) with
             {
                 Voice = VoiceState.Confirmed,
@@ -167,6 +168,7 @@ public sealed class DemoClient : IFinalDpiClient, IServiceHost
             },
             DemoScenario.NothingToFix => BaseStatus(MainState.NothingToFix) with { Method = null, LastTest = new(today, LastTestOutcome.NothingToFix, discordOk) },
             DemoScenario.Paused => BaseStatus(MainState.Paused) with { PausedUntil = new DateTimeOffset(today.Year, today.Month, today.Day, 14, 35, 0, today.Offset) },
+            DemoScenario.Off => BaseStatus(MainState.Off),
             DemoScenario.Exhausted => Attention(AttentionReason.AllMarked) with { HasMarkedMethods = true, LastTest = new(today, LastTestOutcome.AllMarked) },
             DemoScenario.Failed => Attention(AttentionReason.NoneWorked) with
             {
@@ -409,6 +411,7 @@ public sealed class DemoClient : IFinalDpiClient, IServiceHost
     public Task PauseAsync(int minutes, CancellationToken ct = default)
     {
         EnsureConnected();
+        if (_status.State == MainState.Off) throw new IpcException(IpcErrors.InvalidState);
         Publish(_status with { State = MainState.Paused, PausedUntil = Now().AddMinutes(minutes) });
         return Task.CompletedTask;
     }
@@ -465,6 +468,38 @@ public sealed class DemoClient : IFinalDpiClient, IServiceHost
     {
         EnsureConnected();
         Publish(_status with { TrayIconVisible = visible });
+        return Task.CompletedTask;
+    }
+
+    public Task SetMethodAsync(string? candidateId, CancellationToken ct = default)
+    {
+        EnsureConnected();
+        if (candidateId is null)
+        {
+            Publish(_status with { MethodManual = false });
+            return Task.CompletedTask;
+        }
+
+        var method = PresetText.Methods().FirstOrDefault(m => m.CandidateId == candidateId) ?? throw new IpcException(IpcErrors.NotFound);
+        var next = _status with { Method = method, MethodManual = true, VoiceTrial = false, Voice = VoiceState.Unchecked };
+        if (next.State is MainState.NothingToFix or MainState.FirstRun or MainState.NeedsAttention) next = next with { State = MainState.Working, Attention = null };
+        Publish(next);
+        return Task.CompletedTask;
+    }
+
+    public Task SetEnabledAsync(bool enabled, CancellationToken ct = default)
+    {
+        EnsureConnected();
+        if (enabled == (_status.State != MainState.Off)) return Task.CompletedTask;
+        _run?.Cancel();
+        _scenario = enabled ? DemoScenario.Working : DemoScenario.Off;
+        Publish(_status with
+        {
+            State = enabled ? (_status.Method is null ? MainState.NothingToFix : MainState.Working) : MainState.Off,
+            PausedUntil = null,
+            Attention = null,
+            VoiceTrial = false,
+        });
         return Task.CompletedTask;
     }
 
@@ -538,7 +573,7 @@ public sealed class DemoClient : IFinalDpiClient, IServiceHost
             Publish(BaseStatus(MainState.Working) with
             {
                 VoiceTrial = true,
-                Method = new ActiveMethod("gd-06", EngineKind.GoodbyeDpi, "GoodbyeDPI, Alternatif 10"),
+                Method = new ActiveMethod("gd-06", EngineKind.GoodbyeDpi, "GoodbyeDPI · 6"),
                 LastTest = new(Now(), LastTestOutcome.Winner, new TestChecklist(true, true, true)),
             });
         });
@@ -593,7 +628,7 @@ public sealed class DemoClient : IFinalDpiClient, IServiceHost
         _ = Task.Run(async () =>
         {
             await DelayAsync(700).ConfigureAwait(false);
-            var engineOff = _status.State is MainState.Paused or MainState.NothingToFix || _status.Method is null;
+            var engineOff = _status.State is MainState.Paused or MainState.Off or MainState.NothingToFix || _status.Method is null;
             ListsApplied?.Invoke(this, new ListsAppliedEvent(rev, engineOff ? ListsApplyState.Saved : ListsApplyState.Applied));
         });
         return rev;
@@ -636,7 +671,7 @@ public sealed class DemoClient : IFinalDpiClient, IServiceHost
         Voice: VoiceState.Unchecked,
         Isp: IspId.TurkTelekom,
         IspDetected: IspId.TurkTelekom,
-        Method: new ActiveMethod("gd-standard", EngineKind.GoodbyeDpi, "GoodbyeDPI, Standart"),
+        Method: new ActiveMethod("gd-standard", EngineKind.GoodbyeDpi, "GoodbyeDPI · Standart"),
         Dns: new DnsSummary(DnsChoice.Automatic, DnsChoice.Cloudflare),
         Attention: null,
         Groups: Groups(),
@@ -645,7 +680,8 @@ public sealed class DemoClient : IFinalDpiClient, IServiceHost
         LastTest: null,
         HasMarkedMethods: true,
         Language: _status?.Language ?? UiLanguage.Tr,
-        TrayIconVisible: _status?.TrayIconVisible ?? true);
+        TrayIconVisible: _status?.TrayIconVisible ?? true,
+        MethodManual: _status?.MethodManual ?? false);
 
     private ServiceStatus Attention(AttentionReason reason) => BaseStatus(MainState.NeedsAttention) with { Attention = reason };
 

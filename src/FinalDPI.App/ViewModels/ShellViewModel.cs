@@ -36,6 +36,9 @@ public sealed record ShellOptions
     /// <summary>Candidate id → read-only parameters for Gelişmiş.</summary>
     public Func<string, string?> DescribeArgs { get; init; } = _ => null;
 
+    /// <summary>The bundled methods offered in Ayrıntılar → Yöntem (catalog order).</summary>
+    public Func<IReadOnlyList<ActiveMethod>> Methods { get; init; } = () => [];
+
     public string? NoticesPath { get; init; }
 }
 
@@ -67,6 +70,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private int _pollGeneration;
     private IReadOnlyList<string> _otherTools = [];
     private AboutViewModel? _about;
+    private bool _syncingPower;
 
     public ShellViewModel(IFinalDpiClient client, IServiceHost host, IDesktop desktop, ShellOptions? options = null)
     {
@@ -76,7 +80,7 @@ public sealed partial class ShellViewModel : ObservableObject
         _options = options ?? new ShellOptions();
         _context = SynchronizationContext.Current;
         Sites = new SitesViewModel(client, _options.Delay);
-        Details = new DetailsViewModel(client, desktop, _options.DescribeArgs);
+        Details = new DetailsViewModel(client, desktop, _options.DescribeArgs, _options.Methods);
         Details.AboutRequested += (_, _) => ActiveSheet = Sheet.About;
         _screen = ScreenBuilder.Build(Inputs());
 
@@ -123,6 +127,10 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty]
     private bool _isPaused;
 
+    /// <summary>The on/off switch on the main screen and in the tray; follows the service and asks it on change.</summary>
+    [ObservableProperty]
+    private bool _isOn = true;
+
     public bool HasSheet => ActiveSheet != Sheet.None;
 
     public string SheetTitle => ActiveSheet switch
@@ -146,6 +154,7 @@ public sealed partial class ShellViewModel : ObservableObject
         ScreenKind.Blank => Loc.Instance["Tray.Status.Plain"],
         ScreenKind.VoicePrompt => Loc.Instance["Working.Headline"],
         ScreenKind.Testing => Loc.Instance["Testing.Headline"],
+        ScreenKind.Off => Loc.Instance["Tray.Status.Off"],
         _ => Screen.Headline,
     };
 
@@ -200,7 +209,38 @@ public sealed partial class ShellViewModel : ObservableObject
             case MainAction.EnableEncryptedDns:
                 await Call(() => _client.SetDnsAsync(DnsChoice.Cloudflare)).ConfigureAwait(true);
                 break;
+            case MainAction.TurnOn:
+                IsOn = true;
+                break;
         }
+    }
+
+    /// <summary>Tray: "FinalDPI'yi durdur" / "FinalDPI'yi çalıştır" — the same switch as on the main screen.</summary>
+    [RelayCommand]
+    private void TogglePower() => IsOn = !IsOn;
+
+    partial void OnIsOnChanged(bool value)
+    {
+        if (!_syncingPower) _ = SetPowerAsync(value);
+    }
+
+    private async Task SetPowerAsync(bool on)
+    {
+        try
+        {
+            await _client.SetEnabledAsync(on).ConfigureAwait(true);
+        }
+        catch (IpcException)
+        {
+            SyncPower(); // refused (e.g. a search would not stop): show what the service says
+        }
+    }
+
+    private void SyncPower()
+    {
+        _syncingPower = true;
+        IsOn = _status?.State != MainState.Off;
+        _syncingPower = false;
     }
 
     /// <summary>İptal on the Testing screen and in the footer. During a voice re-check it keeps the previous method.</summary>
@@ -373,6 +413,7 @@ public sealed partial class ShellViewModel : ObservableObject
         if (s.Attention != AttentionReason.Offline) _retryQueued = false;
         if (!s.VoiceTrial && previous?.VoiceTrial == true) _voicePrompt = false;
         IsPaused = s.State == MainState.Paused;
+        SyncPower();
         TrayIconVisible = s.TrayIconVisible;
         Sites.ApplyStatus(s, _client.Role);
         Details.ApplyStatus(s, _client.Role);

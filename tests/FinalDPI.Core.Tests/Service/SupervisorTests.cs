@@ -1012,4 +1012,181 @@ public sealed class SupervisorTests
             Assert.DoesNotContain("secret-site", text);
         }
     }
+
+    // ------------------------------------------------------------------ method picked by hand
+
+    [Fact]
+    public async Task SetMethod_CommitsPinsAndSwitchesEngine()
+    {
+        await using var h = new SupHarness();
+        h.SeedCommitted("gd-a");
+        var sup = await h.BootAsync();
+        Assert.False(sup.Status.MethodManual);
+
+        await sup.SetMethodAsync(new SetMethodParams("z2-a"), default);
+
+        Assert.False(h.Gd.IsRunning);
+        Assert.Equal("z2-a", h.Z2.Running?.Id);
+        Assert.Equal(MainState.Working, sup.Status.State);
+        Assert.Equal("z2-a", sup.Status.Method?.CandidateId);
+        Assert.True(sup.Status.MethodManual);
+        var saved = h.Store.LoadState();
+        Assert.Equal(new SavedConfig("z2-a", DnsChoice.Keep, Manual: true), saved.Committed);
+        Assert.Equal("gd-a", saved.Previous?.CandidateId);
+    }
+
+    [Fact]
+    public async Task SetMethod_UnknownId_NotFound_NothingChanges()
+    {
+        await using var h = new SupHarness();
+        h.SeedCommitted("gd-a");
+        var sup = await h.BootAsync();
+
+        var ex = await Assert.ThrowsAsync<IpcException>(() => sup.SetMethodAsync(new SetMethodParams("gd-observe"), default));
+
+        Assert.Equal(IpcErrors.NotFound, ex.Code);
+        Assert.Equal("gd-a", h.Gd.Running?.Id);
+        Assert.Equal("gd-a", sup.State.Committed?.CandidateId);
+    }
+
+    [Fact]
+    public async Task SetMethod_Pinned_HealthDoesNotReplace_AutomaticDoesAgain()
+    {
+        await using var h = new SupHarness();
+        h.SeedCommitted("gd-b");
+        h.Net.Fixes.UnionWith(["gd-a", "gd-b"]);
+        var sup = await h.BootAsync();
+        await sup.SetMethodAsync(new SetMethodParams("gd-a"), default);
+        h.Net.BrokenId = "gd-a";
+
+        for (var i = 0; i < 3; i++) await sup.RunHealthCheckAsync(default); // the third would have started a search
+
+        Assert.False(sup.IsTesting);
+        Assert.Equal("gd-a", sup.State.Committed?.CandidateId);
+        Assert.True(sup.Status.MethodManual);
+
+        await sup.SetMethodAsync(new SetMethodParams(null), default); // Otomatik: what runs keeps running
+        Assert.False(sup.Status.MethodManual);
+        Assert.Equal("gd-a", h.Gd.Running?.Id);
+
+        Assert.Equal(HealthVerdict.Failing, await sup.RunHealthCheckAsync(default));
+        Assert.Equal(HealthVerdict.Failing, await sup.RunHealthCheckAsync(default));
+        Assert.Equal(HealthVerdict.RunQuickTest, await sup.RunHealthCheckAsync(default));
+        await h.TestDone();
+        Assert.Equal("gd-b", sup.State.Committed?.CandidateId);
+    }
+
+    [Fact]
+    public async Task SetMethod_Pinned_TryAnotherHandsBackToAutomatic()
+    {
+        await using var h = new SupHarness();
+        h.SeedCommitted("gd-b");
+        h.Net.Fixes.UnionWith(["gd-a", "gd-b"]);
+        var sup = await h.BootAsync();
+        await sup.SetMethodAsync(new SetMethodParams("gd-a"), default);
+
+        await sup.TryAnotherAsync(default);
+        await h.TestDone();
+
+        Assert.Equal("gd-b", sup.State.Committed?.CandidateId);
+        Assert.False(sup.Status.MethodManual);
+    }
+
+    [Fact]
+    public async Task SetMethod_FromNothingToFix_StartsThatMethod_AndSurvivesRestart()
+    {
+        await using var h = new SupHarness();
+        h.SeedCommitted(null);
+        var sup = await h.BootAsync();
+        Assert.Equal(MainState.NothingToFix, sup.Status.State);
+
+        await sup.SetMethodAsync(new SetMethodParams("gd-b"), default);
+
+        Assert.Equal("gd-b", h.Gd.Running?.Id);
+        Assert.Equal(MainState.Working, sup.Status.State);
+        await sup.DisposeAsync();
+
+        await using var h2 = new SupHarness();
+        h2.Seed(h.Store.LoadState());
+        var again = await h2.BootAsync();
+        Assert.Equal("gd-b", h2.Gd.Running?.Id);
+        Assert.True(again.Status.MethodManual);
+    }
+
+    // ------------------------------------------------------------------ on/off
+
+    [Fact]
+    public async Task SetEnabled_Off_StopsEngineAndStaysOffAcrossRestart_OnStartsAgain()
+    {
+        await using var h = new SupHarness();
+        h.SeedCommitted("gd-a");
+        h.Net.Fixes.Add("gd-a");
+        var sup = await h.BootAsync();
+
+        await sup.SetEnabledAsync(new SetEnabledParams(false), default);
+
+        Assert.False(h.Gd.IsRunning);
+        Assert.Equal(MainState.Off, sup.Status.State);
+        Assert.Equal("gd-a", sup.Status.Method?.CandidateId); // still the committed method, just not running
+        Assert.False(h.Store.LoadSettings().Enabled);
+        Assert.Null(await sup.RunHealthCheckAsync(default));
+        var ex = await Assert.ThrowsAsync<IpcException>(() => sup.PauseAsync(new PauseParams(15), default));
+        Assert.Equal(IpcErrors.InvalidState, ex.Code);
+        await sup.DisposeAsync();
+
+        await using var h2 = new SupHarness();
+        h2.Seed(h.Store.LoadState());
+        h2.Seed(h.Store.LoadSettings());
+        var again = await h2.BootAsync();
+        Assert.Equal(MainState.Off, again.Status.State);
+        Assert.Empty(h2.Gd.Starts);
+
+        await again.SetEnabledAsync(new SetEnabledParams(true), default);
+
+        Assert.Equal("gd-a", h2.Gd.Running?.Id);
+        Assert.Equal(MainState.Working, again.Status.State);
+        Assert.True(h2.Store.LoadSettings().Enabled);
+    }
+
+    [Fact]
+    public async Task SetEnabled_Off_DropsPause_AndASearchSwitchesOn()
+    {
+        await using var h = new SupHarness();
+        h.SeedCommitted("gd-a");
+        h.Net.Fixes.UnionWith(["gd-a", "gd-b"]);
+        var sup = await h.BootAsync();
+        await sup.PauseAsync(new PauseParams(15), default);
+
+        await sup.SetEnabledAsync(new SetEnabledParams(false), default);
+        h.Clock.Advance(TimeSpan.FromMinutes(20)); // the pause timer no longer resumes anything
+
+        Assert.Equal(MainState.Off, sup.Status.State);
+        Assert.Null(sup.Status.PausedUntil);
+        Assert.False(h.Gd.IsRunning);
+
+        await sup.StartTestAsync(new StartTestParams(TestMode.Standard), default);
+        await h.TestDone();
+
+        Assert.True(sup.Settings.Enabled);
+        Assert.Equal(MainState.Working, sup.Status.State);
+        Assert.True(h.Gd.IsRunning);
+    }
+
+    [Fact]
+    public void Settings_WrittenBeforeTheSwitchExisted_LoadAsOn()
+    {
+        using var dir = new FinalDPI.Core.Tests.Presets.PresetTempDir();
+        var store = new SettingsStore(dir.Path);
+        store.Save(AppSettings.Default with { Language = UiLanguage.En });
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(store.SettingsPath))!.AsObject();
+        var key = json.Select(p => p.Key).Single(k => string.Equals(k, "enabled", StringComparison.OrdinalIgnoreCase));
+        json.Remove(key);
+        File.WriteAllText(store.SettingsPath, json.ToJsonString());
+
+        var loaded = store.LoadSettings();
+
+        Assert.Null(store.LastError);
+        Assert.Equal(UiLanguage.En, loaded.Language);
+        Assert.True(loaded.Enabled);
+    }
 }

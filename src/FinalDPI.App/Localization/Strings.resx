@@ -200,4 +200,14 @@
   <data name="Window.Minimize" xml:space="preserve"><value>Minimise</value></data>
   <data name="Window.Close" xml:space="preserve"><value>Close</value></data>
   <data name="Tray.Status.Plain" xml:space="preserve"><value>Getting ready</value></data>
+  <data name="Main.Method" xml:space="preserve"><value>Method: {0}</value></data>
+  <data name="Main.Power" xml:space="preserve"><value>FinalDPI</value></data>
+  <data name="Off.Headline" xml:space="preserve"><value>FinalDPI is off</value></data>
+  <data name="Off.Lede" xml:space="preserve"><value>FinalDPI isn't touching any connection. Your DNS setting stays as it is.</value></data>
+  <data name="Off.TurnOn" xml:space="preserve"><value>Turn FinalDPI on</value></data>
+  <data name="Tray.TurnOff" xml:space="preserve"><value>Turn FinalDPI off</value></data>
+  <data name="Tray.TurnOn" xml:space="preserve"><value>Turn FinalDPI on</value></data>
+  <data name="Tray.Status.Off" xml:space="preserve"><value>Off</value></data>
+  <data name="Details.Method.Auto" xml:space="preserve"><value>Automatic</value></data>
+  <data name="Details.Method.Now" xml:space="preserve"><value>Now: {0}</value></data>
 </root>

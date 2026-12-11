@@ -180,4 +180,45 @@ public class ShellViewModelTests
         Assert.Equal(MainState.FirstRun, demo.LastStatus!.State);
         Assert.Equal(Core.Dns.DnsChoice.Cloudflare, demo.LastStatus!.Dns.Effective);
     }
+
+    [Fact]
+    public void Power_FollowsService_TogglesFromWindowAndTray_AndRevertsWhenRefused()
+    {
+        var client = new FakeClient();
+        var vm = Statuses.Shell(client);
+        client.Connect(Statuses.Make(MainState.Working));
+        Assert.True(vm.IsOn);
+        Assert.DoesNotContain(client.Calls, c => c.StartsWith("SetEnabled", StringComparison.Ordinal));
+
+        vm.IsOn = false; // the switch row
+        Assert.Contains("SetEnabled False", client.Calls);
+
+        client.Status(Statuses.Make(MainState.Off));
+        Assert.False(vm.IsOn);
+        Assert.Equal(ScreenKind.Off, vm.Screen.Kind);
+        Assert.Equal("Kapalı", vm.TrayStatus);
+        Assert.False(vm.CanPause);
+        Assert.Single(client.Calls, c => c.StartsWith("SetEnabled", StringComparison.Ordinal)); // the status echo asked nothing
+
+        vm.TogglePowerCommand.Execute(null); // the tray item
+        Assert.Contains("SetEnabled True", client.Calls);
+        client.Status(Statuses.Make(MainState.Working));
+        Assert.True(vm.IsOn);
+
+        client.RefuseWith = new IpcException(IpcErrors.Busy);
+        vm.IsOn = false;
+        Assert.True(vm.IsOn); // refused: back to what the service says
+    }
+
+    [Fact]
+    public async Task Off_PrimaryKeyTurnsOn()
+    {
+        var client = new FakeClient();
+        var vm = Statuses.Shell(client);
+        client.Connect(Statuses.Make(MainState.Off));
+
+        await vm.PrimaryCommand.ExecuteAsync(null);
+
+        Assert.Contains("SetEnabled True", client.Calls);
+    }
 }

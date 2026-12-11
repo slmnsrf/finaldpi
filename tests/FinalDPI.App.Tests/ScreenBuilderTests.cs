@@ -162,4 +162,41 @@ public class ScreenBuilderTests
             Loc.Instance.SetLanguage("tr");
         }
     }
+
+    [Fact]
+    public void Working_NamesTheMethod_AndOffersTheSwitch()
+    {
+        var screen = Build(Statuses.Make(MainState.Working));
+        Assert.Equal("Yöntem: GoodbyeDPI · Standart", screen.Method);
+        Assert.True(screen.HasMethod);
+        Assert.True(screen.ShowPower);
+
+        var none = Build(Statuses.Make(MainState.NothingToFix) with { Method = null });
+        Assert.False(none.HasMethod);
+        Assert.True(none.ShowPower);
+    }
+
+    [Fact]
+    public void Off_SaysSo_OffersTurnOn_AndNeverTheVoiceQuestion()
+    {
+        var s = Statuses.Make(MainState.Off);
+        var screen = Build(s, new ScreenInputs(true, s, ServiceRunState.Running, true, VoicePromptOpen: true));
+        Assert.Equal(ScreenKind.Off, screen.Kind);
+        Assert.Equal(Lamp.Idle, screen.Lamp);
+        Assert.Equal("FinalDPI kapalı", screen.Headline);
+        Assert.Equal(MainAction.TurnOn, screen.Primary);
+        Assert.Equal("FinalDPI'yi çalıştır", screen.PrimaryText);
+        Assert.False(screen.HasMethod); // the method is not running
+        Assert.True(screen.ShowPower);
+        Assert.False(screen.FooterEnabled); // "Başka yöntem dene" would mark a method that is not even running
+        Assert.Equal(TrayBadge.Plain, screen.Badge);
+    }
+
+    [Fact]
+    public void Switch_NotOfferedBeforeFirstSearch_DuringSearch_OrWithoutService()
+    {
+        Assert.False(Build(Statuses.Make(MainState.FirstRun) with { Method = null }).ShowPower);
+        Assert.False(Build(Statuses.Make(MainState.Testing)).ShowPower);
+        Assert.False(ScreenBuilder.Build(new ScreenInputs(false, null, ServiceRunState.Stopped, true)).ShowPower);
+    }
 }

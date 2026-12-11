@@ -37,23 +37,27 @@ public interface IDesktop
 }
 
 /// <summary>
-/// Ayrıntılar sheet (A8, Astra review #13, #15, #16). Top: Ağ, Yöntem, DNS. Then logs, diagnostics, Dil,
-/// Tepsi simgesini göster, Hakkında. Everything else under Gelişmiş.
+/// Ayrıntılar sheet (A8, Astra review #13, #15, #16). Top: Ağ, Yöntem (Otomatik or a bundled method picked by hand), DNS.
+/// Then logs, diagnostics, Dil, Tepsi simgesini göster, Hakkında. Everything else under Gelişmiş.
 /// </summary>
 public sealed partial class DetailsViewModel : ObservableObject
 {
     private readonly IFinalDpiClient _client;
     private readonly IDesktop _desktop;
     private readonly Func<string, string?> _describeArgs;
+    private readonly Func<IReadOnlyList<ActiveMethod>> _methods;
+    private ServiceStatus? _lastStatus;
+    private CallerRole _lastRole;
     private bool _syncing;
     private bool _customPending;
     private IReadOnlyList<string> _otherTools = [];
 
-    public DetailsViewModel(IFinalDpiClient client, IDesktop desktop, Func<string, string?> describeArgs)
+    public DetailsViewModel(IFinalDpiClient client, IDesktop desktop, Func<string, string?> describeArgs, Func<IReadOnlyList<ActiveMethod>>? methods = null)
     {
         _client = client;
         _desktop = desktop;
         _describeArgs = describeArgs;
+        _methods = methods ?? (() => []);
         Localize();
         _syncing = true;
         SelectedTestMode = TestModes.FirstOrDefault(t => t.Value == desktop.TestMode) ?? TestModes[1];
@@ -71,11 +75,22 @@ public sealed partial class DetailsViewModel : ObservableObject
 
     public ObservableCollection<Choice<TestMode>> TestModes { get; } = [];
 
+    /// <summary>"Otomatik" followed by the bundled methods; the value is a preset id (null = automatic).</summary>
+    public ObservableCollection<Choice<string?>> MethodOptions { get; } = [];
+
     [ObservableProperty]
     private string _network = "";
 
     [ObservableProperty]
-    private string _method = "";
+    private Choice<string?>? _selectedMethod;
+
+    /// <summary>"Şu an: GoodbyeDPI · Standart" under the label while the choice is automatic; empty once a method is picked by hand.</summary>
+    [ObservableProperty]
+    private string _methodNow = "";
+
+    /// <summary>The owner may pick a method, except while a search is choosing one.</summary>
+    [ObservableProperty]
+    private bool _canPickMethod;
 
     [ObservableProperty]
     private string _dnsNow = "";
@@ -170,9 +185,11 @@ public sealed partial class DetailsViewModel : ObservableObject
     {
         var L = Loc.Instance;
         _syncing = true;
+        _lastStatus = s;
+        _lastRole = role;
         IsOwner = role != CallerRole.Viewer;
         Network = IspName(s.Isp);
-        Method = s.Method?.DisplayName ?? (s.State == MainState.NothingToFix ? L["Details.Method.None"] : L["Details.Method.NotFound"]);
+        ApplyMethod(s);
         DnsNow = L.Format("Details.Dns.Now", DnsName(s.Dns));
         // A custom address being typed is not overwritten by status updates until it is applied or abandoned.
         if (!_customPending) SelectedDns = DnsOptions.FirstOrDefault(o => o.Value == s.Dns.Choice) ?? DnsOptions[0];
@@ -194,6 +211,34 @@ public sealed partial class DetailsViewModel : ObservableObject
             MarksCaption = L[s.HasMarkedMethods ? "Details.ResetMarks.Some" : "Details.ResetMarks.None"];
         _syncing = false;
         OnPropertyChanged(nameof(IsCustomDns));
+    }
+
+    /// <summary>
+    /// The Yöntem row, shaped like the DNS row. Automatic: "Otomatik" is selected and the caption names the method in use.
+    /// Picked by hand: that method is selected and the caption goes away. Call while syncing.
+    /// </summary>
+    private void ApplyMethod(ServiceStatus s)
+    {
+        var L = Loc.Instance;
+        CanPickMethod = IsOwner && s.State != MainState.Testing;
+        var manual = s.MethodManual && s.Method is not null;
+        var current = s.Method?.DisplayName ?? (s.State == MainState.NothingToFix ? L["Details.Method.None"] : L["Details.Method.NotFound"]);
+        var catalog = _methods();
+        MethodNow = manual ? "" : L.Format("Details.Method.Now", current);
+        var wanted = new List<Choice<string?>> { new(null, L["Details.Method.Auto"]) };
+        wanted.AddRange(catalog.Select(m => new Choice<string?>(m.CandidateId, m.DisplayName)));
+        if (s.Method is { } active && catalog.All(m => m.CandidateId != active.CandidateId))
+        {
+            wanted.Add(new Choice<string?>(active.CandidateId, active.DisplayName)); // not in this app's catalog copy: still show it
+        }
+
+        if (!MethodOptions.SequenceEqual(wanted))
+        {
+            MethodOptions.Clear();
+            foreach (var option in wanted) MethodOptions.Add(option);
+        }
+
+        SelectedMethod = manual ? MethodOptions.First(o => o.Value == s.Method!.CandidateId) : MethodOptions[0];
     }
 
     /// <summary>Opening the sheet drops an abandoned custom-DNS edit and old captions.</summary>
@@ -233,6 +278,25 @@ public sealed partial class DetailsViewModel : ObservableObject
         _customPending = value.Value == DnsChoice.Custom;
         if (_customPending) return;
         _ = Safe(() => _client.SetDnsAsync(value.Value));
+    }
+
+    partial void OnSelectedMethodChanged(Choice<string?>? value)
+    {
+        if (_syncing || value is null) return;
+        _ = PickMethodAsync(value.Value);
+    }
+
+    /// <summary>The service validates the id; when it refuses (a search just started), the row goes back to what is in effect.</summary>
+    private async Task PickMethodAsync(string? candidateId)
+    {
+        try
+        {
+            await _client.SetMethodAsync(candidateId).ConfigureAwait(true);
+        }
+        catch (IpcException)
+        {
+            if (_lastStatus is not null) ApplyStatus(_lastStatus, _lastRole);
+        }
     }
 
     partial void OnSelectedLanguageChanged(Choice<UiLanguage>? value)
