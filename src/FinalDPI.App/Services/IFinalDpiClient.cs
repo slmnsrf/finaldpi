@@ -80,4 +80,10 @@ public interface IFinalDpiClient : IAsyncDisposable
     Task SetLanguageAsync(UiLanguage language, CancellationToken ct = default);
 
     Task SetTrayIconAsync(bool visible, CancellationToken ct = default);
+
+    /// <summary>A bundled method's id picks it by hand; null returns to the automatic choice.</summary>
+    Task SetMethodAsync(string? candidateId, CancellationToken ct = default);
+
+    /// <summary>The on/off switch.</summary>
+    Task SetEnabledAsync(bool enabled, CancellationToken ct = default);
 }

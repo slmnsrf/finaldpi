@@ -96,4 +96,8 @@ internal sealed class FakePipeHandler : IPipeHandler
     public Task SetLanguageAsync(SetLanguageParams p, CancellationToken ct) => Record(IpcMethods.SetLanguage);
 
     public Task SetTrayIconAsync(SetTrayIconParams p, CancellationToken ct) => Record(IpcMethods.SetTrayIcon);
+
+    public Task SetMethodAsync(SetMethodParams p, CancellationToken ct) => Record(IpcMethods.SetMethod);
+
+    public Task SetEnabledAsync(SetEnabledParams p, CancellationToken ct) => Record(IpcMethods.SetEnabled);
 }

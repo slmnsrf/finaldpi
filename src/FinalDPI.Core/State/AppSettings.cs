@@ -15,6 +15,7 @@ namespace FinalDPI.Core.State;
 /// <param name="IspOverride">ISP chosen in Ayrıntılar; null = automatic detection.</param>
 /// <param name="Language">UI language (the app reads it from status).</param>
 /// <param name="TrayIconVisible">"Tepsi simgesini kapat" (A8).</param>
+/// <param name="Enabled">The on/off switch; false keeps the engine and every search off, also after a restart.</param>
 public sealed record AppSettings(
     string? OwnerSid = null,
     bool AutoAddEnabled = true,
@@ -22,7 +23,8 @@ public sealed record AppSettings(
     string? DnsCustom = null,
     IspId? IspOverride = null,
     UiLanguage Language = UiLanguage.Tr,
-    bool TrayIconVisible = true)
+    bool TrayIconVisible = true,
+    bool Enabled = true)
 {
     public static AppSettings Default { get; } = new();
 
@@ -34,7 +36,11 @@ public sealed record AppSettings(
 /// A persisted configuration: the method (by preset id; null = direct, no engine) and the DNS in effect with it.
 /// The service turns it into a <see cref="Testing.CommittedConfig"/> by looking the id up in the preset catalog.
 /// </summary>
-public sealed record SavedConfig(string? CandidateId, DnsChoice Dns = DnsChoice.Keep);
+/// <param name="Manual">
+/// The owner picked this method in Ayrıntılar: the health check does not replace it. Any search the owner starts
+/// commits its own result, which is automatic again.
+/// </param>
+public sealed record SavedConfig(string? CandidateId, DnsChoice Dns = DnsChoice.Keep, bool Manual = false);
 
 /// <summary>Voice confirmation (A3), bound to the network and the method it was given for.</summary>
 public sealed record VoiceRecord(IspId Isp, string? CandidateId, VoiceState State)

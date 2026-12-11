@@ -96,7 +96,7 @@ public partial class App : Application
         IServiceHost host = demo ?? (IServiceHost)new WindowsServiceHost();
         IDesktop desktop = demo is not null ? new DemoDesktop() : new WindowsDesktop();
         if (args.Language is null && desktop.Language is { } chosen) Loc.Instance.SetLanguage(chosen);
-        var vm = new ShellViewModel(_client, host, desktop, new ShellOptions { DescribeArgs = PresetText.Describe });
+        var vm = new ShellViewModel(_client, host, desktop, new ShellOptions { DescribeArgs = PresetText.Describe, Methods = PresetText.Methods });
 
         _window = new ShellWindow(vm);
         _tray = new TrayController(vm);

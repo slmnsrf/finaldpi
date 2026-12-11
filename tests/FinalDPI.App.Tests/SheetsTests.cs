@@ -147,7 +147,8 @@ public class SheetsTests
         var vm = new DetailsViewModel(new FakeClient(), new FakeDesktop(), id => id == "gd-standard" ? "goodbyedpi.exe -5 --set-ttl 5" : null);
         vm.ApplyStatus(Statuses.Make(MainState.Working), CallerRole.Owner);
         Assert.Equal("Türk Telekom", vm.Network);
-        Assert.Equal("GoodbyeDPI, Standart", vm.Method);
+        Assert.Equal("Otomatik", vm.SelectedMethod?.Label);
+        Assert.Equal("Şu an: GoodbyeDPI · Standart", vm.MethodNow);
         Assert.Equal("Şu an: Cloudflare, şifreli", vm.DnsNow);
         Assert.Equal("goodbyedpi.exe -5 --set-ttl 5", vm.Parameters);
         Assert.Equal("Otomatik: Türk Telekom", vm.SelectedIsp?.Label);
@@ -162,5 +163,57 @@ public class SheetsTests
         Assert.Equal("Intro text.", blocks[1].Text);
         Assert.Equal("GoodbyeDPI", blocks[2].Text);
         Assert.Equal(["Licence: Apache-2.0"], blocks[2].Lines);
+    }
+
+    [Fact]
+    public void Details_Method_ListsCatalog_PickSendsId_AutomaticSendsNull()
+    {
+        var client = new FakeClient();
+        var vm = new DetailsViewModel(client, new FakeDesktop(), _ => null, () => Statuses.Methods);
+        vm.ApplyStatus(Statuses.Make(MainState.Working), CallerRole.Owner);
+        Assert.Equal(["Otomatik", "GoodbyeDPI · Standart", "GoodbyeDPI · 1", "Zapret2 · multidisorder"], vm.MethodOptions.Select(o => o.Label));
+        Assert.True(vm.CanPickMethod);
+        Assert.DoesNotContain(client.Calls, c => c.StartsWith("SetMethod", StringComparison.Ordinal)); // a status update is not a pick
+
+        vm.SelectedMethod = vm.MethodOptions.First(o => o.Value == "z2-multidisorder");
+        Assert.Contains("SetMethod z2-multidisorder", client.Calls);
+
+        // The service answers with the pinned method: it is selected and the "Şu an" caption goes away.
+        var pinned = Statuses.Make(MainState.Working) with
+        {
+            Method = new ActiveMethod("z2-multidisorder", Core.Presets.EngineKind.Zapret2, "Zapret2 · multidisorder"),
+            MethodManual = true,
+        };
+        vm.ApplyStatus(pinned, CallerRole.Owner);
+        Assert.Equal("z2-multidisorder", vm.SelectedMethod?.Value);
+        Assert.Equal("", vm.MethodNow);
+
+        vm.SelectedMethod = vm.MethodOptions[0];
+        Assert.Contains("SetMethod auto", client.Calls);
+    }
+
+    [Fact]
+    public void Details_Method_NotPickableByViewerOrDuringSearch_AndRefusalRestoresRow()
+    {
+        var client = new FakeClient { RefuseWith = new IpcException(IpcErrors.Busy) };
+        var vm = new DetailsViewModel(client, new FakeDesktop(), _ => null, () => Statuses.Methods);
+        vm.ApplyStatus(Statuses.Make(MainState.Working), CallerRole.Viewer);
+        Assert.False(vm.CanPickMethod);
+        vm.ApplyStatus(Statuses.Make(MainState.Testing), CallerRole.Owner);
+        Assert.False(vm.CanPickMethod);
+
+        vm.ApplyStatus(Statuses.Make(MainState.Working), CallerRole.Owner);
+        vm.SelectedMethod = vm.MethodOptions.First(o => o.Value == "gd-01");
+
+        Assert.Equal("Otomatik", vm.SelectedMethod?.Label); // back on what is in effect
+    }
+
+    [Fact]
+    public void Details_Method_NoMethodNeeded_CaptionSaysSo()
+    {
+        var vm = new DetailsViewModel(new FakeClient(), new FakeDesktop(), _ => null, () => Statuses.Methods);
+        vm.ApplyStatus(Statuses.Make(MainState.NothingToFix) with { Method = null }, CallerRole.Owner);
+        Assert.Equal("Otomatik", vm.SelectedMethod?.Label);
+        Assert.Equal("Şu an: Gerek yok", vm.MethodNow);
     }
 }

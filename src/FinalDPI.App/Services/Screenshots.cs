@@ -37,6 +37,7 @@ public static class Screenshots
             ServicePoll = TimeSpan.Zero,
             Delay = _ => new TaskCompletionSource().Task, // "Uygulandı" stays on screen
             DescribeArgs = PresetText.Describe,
+            Methods = PresetText.Methods,
         });
         demo.Start();
         var view = new ShellView { DataContext = vm };
@@ -137,6 +138,7 @@ public static class Screenshots
             new("09-partial", S(DemoScenario.Partial)),
             new("10-nothing-to-fix", S(DemoScenario.NothingToFix)),
             new("11-paused", S(DemoScenario.Paused)),
+            new("11b-off", S(DemoScenario.Off)),
             new("12-exhausted", S(DemoScenario.Exhausted)),
             new("13-failed", S(DemoScenario.Failed)),
             new("14-offline", S(DemoScenario.Offline)),
@@ -176,6 +178,13 @@ public static class Screenshots
                 d.Apply(DemoScenario.Working);
                 vm.Details.AdvancedExpanded = false;
                 vm.OpenDetailsCommand.Execute(null);
+            }),
+            new("28b-details-method-picked", (vm, d) =>
+            {
+                d.Apply(DemoScenario.Working);
+                vm.Details.AdvancedExpanded = false;
+                vm.OpenDetailsCommand.Execute(null);
+                vm.Details.SelectedMethod = vm.Details.MethodOptions.LastOrDefault(); // the longest name in the catalog
             }),
             new("29-details-advanced-full", (vm, d) =>
             {

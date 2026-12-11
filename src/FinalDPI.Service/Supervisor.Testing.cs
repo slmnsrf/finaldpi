@@ -145,6 +145,11 @@ public sealed partial class Supervisor
                 throw new IpcException(IpcErrors.Busy);
             }
 
+            if (!_settings.Enabled)
+            {
+                throw new IpcException(IpcErrors.InvalidState); // off already; a pause would switch it back on by timer
+            }
+
             var until = _clock.GetUtcNow().AddMinutes(p.Minutes);
             _pausedUntil = until;
             _pauseTimer?.Dispose();
@@ -190,6 +195,13 @@ public sealed partial class Supervisor
         if (_toolsBlocking)
         {
             throw new IpcException(IpcErrors.InvalidState);
+        }
+
+        if (!_settings.Enabled)
+        {
+            // Only the owner starts a search while switched off (health checks and retries do not run): that switches on.
+            SaveSettings(_settings with { Enabled = true });
+            _log.LogInformation("Switched on by a new search");
         }
 
         if (_trial is not null)
@@ -509,7 +521,8 @@ public sealed partial class Supervisor
 
     /// <summary>
     /// One health check (every 5 min and on network change, spec §10, A12). Only while a configuration is in effect and
-    /// nothing else is going on; three confirmed failures start a quiet Quick test (Health trigger).
+    /// nothing else is going on; three confirmed failures start a quiet Quick test (Health trigger), unless the owner
+    /// picked the method by hand.
     /// </summary>
     public async Task<HealthVerdict?> RunHealthCheckAsync(CancellationToken ct)
     {
@@ -561,7 +574,13 @@ public sealed partial class Supervisor
             {
                 await _queue.RunAsync(() =>
                 {
-                    if (!_testing && _status.State is MainState.Working or MainState.NothingToFix)
+                    if (_state.Committed is { Manual: true } pinned)
+                    {
+                        // The owner chose this method: it is theirs to change ("Başka yöntem dene" or Otomatik).
+                        _log.LogInformation("Health: {Candidate} is failing but was picked by the owner; not replaced", pinned.CandidateId);
+                        _health.Reset();
+                    }
+                    else if (!_testing && _status.State is MainState.Working or MainState.NothingToFix)
                     {
                         StartTest(TestTrigger.Health, TestMode.Quick);
                         Publish();
@@ -623,7 +642,7 @@ public sealed partial class Supervisor
 
         await _queue.RunAsync(() =>
         {
-            if (_retry is { } retry && !_testing && !_toolsBlocking)
+            if (_retry is { } retry && !_testing && !_toolsBlocking && _settings.Enabled)
             {
                 _log.LogInformation("Network back: retrying {Trigger}", retry.Trigger);
                 _retry = null;

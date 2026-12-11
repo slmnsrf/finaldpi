@@ -49,7 +49,7 @@ public sealed class TrayController : IDisposable
         return menu;
     }
 
-    /// <summary>Menu entries: status line, open, try another, pause/resume, hide icon (A8). No "exit": the service keeps running.</summary>
+    /// <summary>Menu entries: status line, open, try another, pause/resume, on/off, hide icon (A8). No "exit": the service keeps running.</summary>
     public static IEnumerable<Control> BuildItems(ShellViewModel vm)
     {
         var status = new MenuItem { IsHitTestVisible = false, Focusable = false, FontSize = 12 };
@@ -72,6 +72,15 @@ public sealed class TrayController : IDisposable
         });
         pause.SetBinding(UIElement.IsEnabledProperty, new Binding(nameof(ShellViewModel.CanPause)) { Source = vm });
         yield return pause;
+        var power = new MenuItem { Command = vm.TogglePowerCommand };
+        power.SetResourceReference(FrameworkElement.StyleProperty, "TrayItem");
+        power.SetBinding(HeaderedItemsControl.HeaderProperty, new MultiBinding
+        {
+            Converter = new PowerText(),
+            Bindings = { new Binding(nameof(ShellViewModel.IsOn)) { Source = vm }, new Binding("Item[]") { Source = Loc.Instance } },
+        });
+        power.SetBinding(UIElement.IsEnabledProperty, new Binding($"{nameof(ShellViewModel.Screen)}.{nameof(MainScreen.ShowPower)}") { Source = vm });
+        yield return power;
         yield return Separator();
         yield return Item(vm, "Tray.HideIcon", vm.HideTrayCommand);
     }
@@ -168,6 +177,14 @@ public sealed class TrayController : IDisposable
 
     [DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int index);
+
+    private sealed class PowerText : IMultiValueConverter
+    {
+        public object Convert(object[] values, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
+            Loc.Instance[values.Length > 0 && values[0] is false ? "Tray.TurnOn" : "Tray.TurnOff"];
+
+        public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, System.Globalization.CultureInfo culture) => throw new NotSupportedException();
+    }
 
     private sealed class PauseText : IMultiValueConverter
     {
